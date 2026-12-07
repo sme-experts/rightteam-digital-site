@@ -104,6 +104,8 @@ The form now asks for the private details first and the Instagram handle **last*
 
 **Order on screen:** "You'll need" box (Creator or Business account, with how to switch; WhatsApp; about a minute) → WhatsApp with country code → country (India preselected; India picks one of 36 states/UTs, other countries type an optional region) → city → up to 3 niches → usual reel rate (₹ bands, "or the equivalent in your currency", plus **Haven't charged yet**) → date of birth as Day / Month / Year → Instagram handle and "Is this you?" → short consent with "What this means" → Join. The menu and the marketing footer are hidden on `/join`.
 
+The questions come in **3 steps** with a "Step 2 of 3" bar: **Contact** (WhatsApp, country, state or region, city), **Your content** (niches, rate, date of birth) and **Instagram** (handle, then a preview of the profile card as brands will see it, consent, Join). Next checks only that step; Back and the phone's back button keep every answer; a server error on an earlier step jumps back to it. Each step logs `form.step.view` (step 4 is the "You're in" screen), so Form health shows where people stop. After Join, the optional extras stay hidden behind "Add more details (optional)".
+
 **Set it up (in this order):**
 
 1. Run `supabase/migrations/20261209000000_join_end.sql` in the SQL Editor (after `20261208000000_short_form.sql`; it stops with "Nothing was changed" otherwise). The last line should show `cleanup_ready` and `pictures_ready` true and `country_column` 1. Running it twice is safe.

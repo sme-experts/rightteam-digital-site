@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=50">
+  <link rel="stylesheet" href="assets/css/site.css?v=51">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -49,9 +49,18 @@
         <!-- honeypot: real people never see or fill this -->
         <div class="join__hp" aria-hidden="true"><label for="j-website">Website</label><input id="j-website" name="website" tabindex="-1" autocomplete="off"></div>
 
-        <section class="join-step" data-step="1" aria-labelledby="st1">
-          <h2 class="join-step__title" id="st1">About you <small class="join__lock">🔒 WhatsApp, birth date and rate stay private</small></h2>
+        <!-- progress: which of the 3 steps this is -->
+        <div class="join__steps" id="joinSteps">
+          <p class="join__steps-count" id="stepCount" aria-live="polite">Step 1 of 3</p>
+          <ol class="join__steps-bar">
+            <li class="is-on" aria-current="step"><span>Contact</span></li>
+            <li><span>Your content</span></li>
+            <li><span>Instagram</span></li>
+          </ol>
+        </div>
 
+        <section class="join-step" data-step="1" aria-labelledby="st1">
+          <h2 class="join-step__title" id="st1" tabindex="-1">How do we reach you? <small class="join__lock">🔒 Your WhatsApp number stays with our team</small></h2>
           <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Include your country code, e.g. +91 98765 43210</span><input id="j-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="form-error" data-msg="Enter your WhatsApp number with the country code, e.g. +91 98765 43210.">Enter your WhatsApp number with the country code, e.g. +91 98765 43210.</span></div>
 
           <div class="field" id="countryField"><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
@@ -60,7 +69,10 @@
             <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" maxlength="60" autocomplete="address-level1"></div>
             <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
           </div>
+        </section>
 
+        <section class="join-step" data-step="2" aria-labelledby="st2" hidden>
+          <h2 class="join-step__title" id="st2" tabindex="-1">Your content <small class="join__lock">🔒 Your rate and birth date stay with our team</small></h2>
           <fieldset class="field" data-required="niches"><legend>Your niche</legend><span class="hint" id="nicheCount" aria-live="polite">Pick up to 3</span><div class="choice-grid" data-chips="niches" data-max="3"></div><span class="form-error">Pick at least one niche.</span></fieldset>
 
           <fieldset class="field" data-required="rates"><legend>Your usual rate for one reel</legend><span class="hint">A rough range is fine, or the equivalent in your currency. We never share it.</span><div class="choice-grid" data-radios="bands"></div><span class="form-error">Choose your usual rate.</span></fieldset>
@@ -73,14 +85,19 @@
             </div>
             <span class="form-error" data-msg="Enter your date of birth.">Enter your date of birth.</span>
           </fieldset>
+        </section>
 
-          <!-- Instagram last: nothing is looked up or stored until the creator gets here -->
-          <h2 class="join-step__title join-step__title--sub" id="st2">Your Instagram</h2>
+        <!-- Instagram last: nothing is looked up or stored until the creator gets here -->
+        <section class="join-step" data-step="3" aria-labelledby="st3" hidden>
+          <h2 class="join-step__title" id="st3" tabindex="-1">Your Instagram</h2>
           <div class="field" id="handleField"><label for="j-handle">Instagram handle</label><span class="hint">Type @yourname, or paste your profile link</span>
             <div class="join__handle"><input id="j-handle" name="handle" required autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" inputmode="url"><button class="btn btn--ghost" type="button" id="handleCheck">Check</button></div>
             <span class="form-error" data-msg="Enter your Instagram handle, e.g. @yourname.">Enter your Instagram handle, e.g. @yourname.</span>
             <div class="join__ig" id="handleIg" role="status" aria-live="polite" hidden></div>
           </div>
+
+          <!-- the creator's profile as brands will see it (filled in by join.js once Instagram finds them) -->
+          <div class="join__card" id="profileCard" hidden></div>
 
           <!-- only when Instagram doesn't answer -->
           <div class="join__manual" id="igManual" hidden>
@@ -107,7 +124,8 @@
 
         <div class="form-status" id="joinStatus" role="status" aria-live="polite"></div>
         <div class="join__nav">
-          <button class="btn btn--ink" type="submit" id="joinNext">Join <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
+          <button class="btn btn--ghost" type="button" id="joinBack" hidden>Back</button>
+          <button class="btn btn--ink" type="submit" id="joinNext"><span id="joinNextLabel">Next</span> <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
         </div>
       </form>
 
@@ -196,6 +214,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=41"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=13"></script>
+<script src="assets/js/join.js?v=14"></script>
 </body>
 </html>

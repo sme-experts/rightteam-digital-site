@@ -1,6 +1,8 @@
-/* Creator join form (join.html), v3: private details first, Instagram last.
-   One screen: WhatsApp, country + state/region + city, niches, rate band, date of birth,
-   then the Instagram handle ("Is this you?"), consent, Join.
+/* Creator join form (join.html), v3: private details first, Instagram last, in 3 steps.
+   Step 1 Contact: WhatsApp, country + state/region + city.
+   Step 2 Your content: niches, rate band, date of birth.
+   Step 3 Instagram: handle, a preview of the profile as brands will see it, consent, Join.
+   Next checks only the current step; Back and the phone's back button keep every answer.
    Nothing about the creator is looked up or stored until they reach the Instagram step:
      found      -> "Is this you?"; name, followers, bio and top posts come from Instagram.
                    The picture is saved into our storage right after Join (action "picture").
@@ -212,9 +214,38 @@
   // ig.state: "" (not checked) | "found" | "not_found" | "error" | "taken"
   let ig = { state: "", handle: "", data: null }, igSeq = 0, photoBlob = null;
   const igSay = (cls, html) => { handleIg.className = `join__ig ${cls}`; handleIg.innerHTML = html; handleIg.hidden = !html; };
+  const card = $("#profileCard");
+  // the creator's profile as brands will see it: Instagram's data plus their own answers from steps 1-2
+  const renderCard = () => {
+    if (ig.state !== "found" || !ig.data) { card.hidden = true; card.innerHTML = ""; return; }
+    const j = ig.data, name = j.name || j.username || ig.handle;
+    const pic = photoBlob && !preview.hidden ? preview.src : /^https:\/\//.test(j.picture || "") ? j.picture : "";
+    const india = country.value === "India";
+    const place = [form.city.value.trim(), india ? "" : country.value].filter(Boolean).join(", ");
+    const niches = $$("input[name=niches]:checked", form).map((x) => x.value);
+    card.innerHTML = `<p class="join__card-ask">Is this you?</p>
+      <div class="join__card-box">
+        <div class="join__card-who">
+          ${pic ? `<img class="join__card-pic" src="${escT(pic)}" alt="" referrerpolicy="no-referrer">` : ""}
+          <span class="join__card-pic join__card-initial" aria-hidden="true"${pic ? " hidden" : ""}>${escT(name.trim().charAt(0).toUpperCase() || "@")}</span>
+          <div><b class="join__card-name">${escT(name)}</b><span class="join__card-handle">@${escT(j.username || ig.handle)}</span></div>
+        </div>
+        <dl class="join__card-stats">
+          ${typeof j.followers === "number" ? `<div><dt>Followers</dt><dd>${nfmt(j.followers)}</dd></div>` : ""}
+          ${place ? `<div><dt>Based in</dt><dd>${escT(place)}</dd></div>` : ""}
+        </dl>
+        ${niches.length ? `<ul class="join__card-tags">${niches.map((n) => `<li>${escT(n)}</li>`).join("")}</ul>` : ""}
+      </div>
+      <p class="join__card-note">${pic ? "This is how brands will see you." : "Instagram has no profile picture for you. Add a photo below."} Not you? Change the handle above.</p>`;
+    card.hidden = false;
+    // no inline onerror (the CSP blocks it): a broken picture falls back to the initial
+    const img = $("img.join__card-pic", card);
+    if (img) img.addEventListener("error", () => { img.remove(); $(".join__card-initial", card).hidden = false; }, { once: true });
+  };
   const syncManual = () => {
     manual.hidden = ig.state !== "error";
     photoField.hidden = !(ig.state === "error" || (ig.state === "found" && !(ig.data && ig.data.picture)));
+    renderCard();
   };
   const NOT_FOUND = (h) => `<div>We couldn't find <b>@${escT(h)}</b>. Check the spelling, or switch to a Creator or Business account
     (<button type="button" class="join__link" data-show-switch>how</button>), then press <b>Check</b>.</div>`;
@@ -252,11 +283,7 @@
 
     if (j && j.status === "found") {
       ig = { state: "found", handle: h, data: j };
-      // no inline onerror: the site's CSP blocks inline handlers. A broken picture is removed below.
-      const pic = /^https:\/\//.test(j.picture || "") ? `<img class="join__me-pic" src="${escT(j.picture)}" alt="" referrerpolicy="no-referrer">` : "";
-      igSay("is-found", `${pic}<div><b>Is this you?</b><br>@${escT(j.username || h)}${j.name ? ` · ${escT(j.name)}` : ""}${typeof j.followers === "number" ? ` · ${nfmt(j.followers)} followers` : ""}<br><span class="join__ig-sub">We'll use your name, followers and profile picture from Instagram. Not you? Change the handle above.</span></div>`);
-      const img = $(".join__me-pic", handleIg);
-      if (img) img.addEventListener("error", () => img.remove(), { once: true });
+      igSay("", "");   // the profile card below says "Is this you?" (drawn by syncManual -> renderCard)
     } else if (j && j.status === "not_found") {
       ig = { state: "not_found", handle: h, data: null };
       igSay("is-warn", NOT_FOUND(h));
@@ -288,6 +315,7 @@
       preview.src = URL.createObjectURL(r.blob); preview.hidden = false;
       photoLabel.textContent = "Change photo";
       setErr(photoField, false);
+      renderCard();
     } catch (e) {
       core.log("upload.photo.reject", { kind: e.message });
       photoBlob = null; preview.hidden = true; photoLabel.textContent = "Choose a photo";
@@ -347,15 +375,24 @@
       ["consent", "[data-required=consent]", () => f.consent.checked],
     ];
   };
-  const validate = () => {
+  const stepOf = (el) => +((el && el.closest(".join-step")) || { dataset: { step: 3 } }).dataset.step;
+  const focusField = (field) => ($("input:not([type=checkbox]):not([type=radio]):not(.sr-only),select,textarea,input", field) || field).focus();
+  // only = a step number: check just that step (Next). No number: check everything (Join), and go back
+  // to the first step that still has a problem.
+  const validate = (only) => {
     let first = null; const bad = [];
     checks().forEach(([key, sel, ok, msg]) => {
-      const field = fieldOf(sel), isBad = !ok();
+      const field = fieldOf(sel);
+      if (only && stepOf(field) !== only) return;
+      const isBad = !ok();
       setErr(field, isBad, isBad && msg ? msg() : null);
       if (isBad) { bad.push(key); if (!first) first = field; }
     });
-    if (bad.length) core.log("form.step.invalid", { step: 1, fields: bad, variant: VARIANT });
-    if (first) ($("input:not([type=checkbox]):not([type=radio]):not(.sr-only),select,textarea,input", first) || first).focus();
+    if (bad.length) core.log("form.step.invalid", { step: only || stepOf(first), fields: bad, variant: VARIANT });
+    if (first) {
+      if (stepOf(first) !== step) showStep(stepOf(first), { focus: false });
+      focusField(first);
+    }
     return !first;
   };
 
@@ -377,8 +414,40 @@
     next.disabled = true;
     core.log("form.closed.view");
   });
+  /* ---------- steps ---------- */
+  const STEPS = 3, sections = $$(".join-step", form), bar = $$(".join__steps-bar li", form), back = $("#joinBack");
+  let step = 1, reached = 1;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function showStep(n, { push = true, focus = true } = {}) {
+    step = n; reached = Math.max(reached, n);
+    sections.forEach((sec) => { sec.hidden = +sec.dataset.step !== n; });
+    $("#stepCount").textContent = `Step ${n} of ${STEPS}`;
+    bar.forEach((li, i) => { li.classList.toggle("is-on", i < n); if (i === n - 1) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+    back.hidden = n === 1;
+    $("#joinNextLabel").textContent = n === STEPS ? "Join" : "Next";
+    say(status, "");
+    if (push) history.pushState({ joinStep: n }, "", n > 1 ? `#step-${n}` : location.pathname + location.search);
+    // bring the top of the form into view if it has scrolled away (the first screen is long on phones)
+    const top = form.getBoundingClientRect().top;
+    if (top < 70 || top > innerHeight * 0.6) scrollTo({ top: scrollY + top - 90, behavior: reduceMotion ? "auto" : "smooth" });
+    if (focus) $(`#st${n}`).focus({ preventScroll: true });
+    if (n === STEPS) {
+      renderCard();   // city and niches may have changed since the lookup
+      if (normHandle(form.handle.value) && !ig.state) lookupHandle();   // a handle restored from the draft
+    }
+    core.log("form.step.view", { step: n, variant: VARIANT });
+  }
+  back.addEventListener("click", () => history.back());
+  // the phone's back button moves between steps instead of leaving the page
+  addEventListener("popstate", (e) => {
+    if (form.hidden) return;
+    const n = (e.state && e.state.joinStep) || 1;
+    showStep(Math.min(n, reached), { push: false });
+  });
+  history.replaceState({ joinStep: 1 }, "", location.pathname + location.search);
+
   addEventListener("pagehide", () => {
-    if (touched && !finished) { core.log("form.abandon", { step: ig.state ? 2 : 1, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }
+    if (touched && !finished) { core.log("form.abandon", { step, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }
   });
 
   /* ---------- join ---------- */
@@ -403,6 +472,7 @@
       err.hint && err.hint !== "rate" && !err.kind ? "warn" : "error");
     if (sel && $(sel)) {
       const field = fieldOf(sel);
+      if (stage === 1 && stepOf(field) !== step) showStep(stepOf(field), { focus: false });
       if (err.hint === "handle" && /couldn't find/.test(err.message)) { ig.state = "not_found"; igSay("is-warn", NOT_FOUND(ig.handle)); syncManual(); }
       if (err.hint === "handle" && /already/.test(err.message)) ig.state = "taken";
       if (err.hint === "photo") photoField.hidden = false;
@@ -441,6 +511,8 @@
     e.preventDefault();
     if (busy) return;
     say(status, "");
+    // steps 1-2: Next checks only this step's questions, then moves on
+    if (step < STEPS) { if (validate(step)) showStep(step + 1); return; }
     busy = true; next.disabled = true;
     try {
       if (pending.size) { say(status, "Getting your photo ready…"); await settle(); }
@@ -458,7 +530,7 @@
       if (joined && joined.picture_pending) savePicture(joined.id);
       try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
       core.log("form.submit.ok", { ms: Date.now() - t0, variant: VARIANT, status: ig.state });
-      core.log("form.step.view", { step: 3, variant: VARIANT });
+      core.log("form.step.view", { step: STEPS + 1, variant: VARIANT });   // the "You're in" screen
       core.flush();
       form.hidden = true;
       const done = $("#joinDone"); done.hidden = false; done.focus();
