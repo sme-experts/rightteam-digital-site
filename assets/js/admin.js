@@ -110,7 +110,10 @@
     } else {
       const f = await authApi("POST", "factors", { factor_type: "totp", friendly_name: `Right Team review ${Date.now()}` });
       factor = f.id;
-      $("#mfaQr").src = (f.totp && f.totp.qr_code) || "";
+      // The auth API returns the QR code as raw SVG markup (supabase-js normally adds the data: prefix,
+      // but this page calls the API directly). Shown as an <img> data URI so no markup is injected into the page.
+      const qr = String((f.totp && f.totp.qr_code) || "").trim();
+      $("#mfaQr").src = !qr ? "" : qr.startsWith("data:") ? qr : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`;
       $("#mfaSecret").textContent = (f.totp && f.totp.secret) || "";
       $("#mfaSetup").hidden = false;
       $("#mfaTitle").textContent = "Set up two-step sign-in";
