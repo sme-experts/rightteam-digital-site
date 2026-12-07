@@ -511,6 +511,17 @@
   more.addEventListener("input", paintStrength);
   more.addEventListener("change", paintStrength);
 
+  // the extras stay hidden until the creator asks for them: someone who is done just sees "You're in"
+  $("#moreOpen").addEventListener("click", () => {
+    $("#moreAsk").hidden = true;
+    $("#moreWrap").hidden = false;
+    $("#moreOpen").setAttribute("aria-expanded", "true");
+    paintStrength();
+    const title = $(".join-step__title", more);
+    title.setAttribute("tabindex", "-1"); title.focus(); title.scrollIntoView({ block: "start", behavior: "smooth" });
+    core.log("form.details.open", { variant: VARIANT });
+  });
+
   // only what the creator filled in is sent, so blank boxes never wipe anything
   const morePayload = () => {
     const f = more.elements, v = (n) => f[n].value.trim();

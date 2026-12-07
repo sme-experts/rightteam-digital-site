@@ -1162,3 +1162,10 @@ body.has-tray .frame { padding-bottom: 96px; }
 body[data-page="join"] .nav, body[data-page="join"] .header-cta, body[data-page="join"] .menu-btn, body[data-page="join"] .mobile-menu,
 body[data-page="join"] .footer__bar, body[data-page="join"] .footer__cta, body[data-page="join"] .footer__contact,
 body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { display: none !important; }
+/* join done screen: the confirmation first, extras only on request */
+.join__done-head { display: grid; gap: 12px; justify-items: start; }
+.join__done-head .lede { margin: 0; }
+.join__done-tick { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--glow, #d4f26a); color: var(--ink); font-size: 1.6rem; font-weight: 700; }
+.join__done-more { display: grid; gap: 8px; justify-items: start; padding-top: 18px; border-top: 1px solid var(--line); }
+.join__done-more .small { margin: 0; color: var(--muted); max-width: 420px; }
+.join__more-wrap { display: grid; gap: 18px; }
