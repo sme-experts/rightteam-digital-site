@@ -98,6 +98,30 @@ The join form uploads photos before the registration is sent, so abandoned forms
 
 **Known gap until Instagram Login ships:** the form proves the handle exists, not that the person typing owns it. Anyone with the link could register someone else's handle. The team checks each profile before approving, and the WhatsApp number is the person to contact.
 
+## Join form v3: Instagram last (December 2026)
+
+The form now asks for the private details first and the Instagram handle **last**, so nothing is looked up or stored for people who give up halfway.
+
+**Order on screen:** "You'll need" box (Creator or Business account, with how to switch; WhatsApp; about a minute) → WhatsApp with country code → country (India preselected; India picks one of 36 states/UTs, other countries type an optional region) → city → up to 3 niches → usual reel rate (₹ bands, "or the equivalent in your currency", plus **Haven't charged yet**) → date of birth as Day / Month / Year → Instagram handle and "Is this you?" → short consent with "What this means" → Join. The menu and the marketing footer are hidden on `/join`.
+
+**Set it up (in this order):**
+
+1. Run `supabase/migrations/20261209000000_join_end.sql` in the SQL Editor (after `20261208000000_short_form.sql`; it stops with "Nothing was changed" otherwise). The last line should show `cleanup_ready` and `pictures_ready` true and `country_column` 1. Running it twice is safe.
+2. Redeploy the **`instagram`** Edge Function with the new `supabase/functions/instagram/index.ts`. Keep **Verify JWT off**; secrets stay the same.
+3. Push the site. No new cron job: the hourly `instagram-refresh` job now also saves missing pictures and deletes old lookups.
+
+**What happens to the data:**
+
+| When | What is stored |
+|---|---|
+| Creator fills in "About you" | Nothing. Answers stay in the browser; only country, region, city, niches and handle are kept as a draft on that device |
+| Creator presses Check | One `ig_lookups` row for that handle (name, followers, bio, picture link, recent posts). No picture copy |
+| Creator presses Join | The creator row and private row together, or nothing (one transaction) |
+| Seconds after Join | The form asks the `instagram` function to copy the Instagram picture into storage. If that fails, the hourly job does it (it re-looks up the handle if the picture link has expired) |
+| 30 hours after a lookup, if the handle never registered | The lookup row is deleted by the hourly job. 30 = the form's 24-hour reuse window + 6 hours buffer. Handles on the watch list are kept |
+
+If a creator leaves the tab open long enough for their lookup to be deleted, the server asks for a typed name; the form then looks the handle up again and retries once, without showing an error.
+
 ## Feature flags, logs and form health
 
 Run `supabase/migrations/20261205000000_observability.sql` once (after `20261204000000_security_fixes.sql`). The website and the mobile app read the same flags and write to the same log. The plan behind it is in `docs/PLATFORM_PLAN.md`.

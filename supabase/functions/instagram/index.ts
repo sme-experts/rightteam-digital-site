@@ -1,18 +1,25 @@
 // Instagram check (Supabase Edge Function "instagram").
 // Looks up Instagram handles with Meta's Business Discovery API and stores the result
-// in public.ig_lookups (migrations 20261202000000_instagram_check.sql and 20261208000000_short_form.sql).
+// in public.ig_lookups (migrations 20261202000000_instagram_check.sql, 20261208000000_short_form.sql,
+// 20261209000000_join_end.sql).
 //
 // POST { action: "check", handle }        anyone (join form). Rate limited, cached (see FRESH_*).
+// POST { action: "picture", id }          anyone (join form, right after Join). Saves that creator's
+//                                          Instagram picture into our storage; only for a creator who
+//                                          joined in the last hour and has no photo yet.
 // POST { action: "refresh", handles: [] } reviewers only (Authorization: their login). Max 25.
-// POST { action: "cron" }                  header x-cron-key = IG_CRON_SECRET. Refreshes 15 stale handles.
+// POST { action: "cron" }                  header x-cron-key = IG_CRON_SECRET. Every hour:
+//                                          1. deletes lookups of handles that never registered, 30 h old
+//                                          2. saves pictures the form's "picture" call missed
+//                                          3. refreshes 15 stale handles
 //
 // "check" answers with status:
-//   found       + username, name, followers, media_count, bio, picture (Meta's link), pic_ready
+//   found       + username, name, followers, media_count, bio, picture (Meta's link, shown on the form)
 //   not_found   no Creator/Business account with that name (misspelt, or a personal account)
 //   busy / unavailable / invalid    anything else: the form treats these as "Instagram isn't responding"
 //
-// For a found account it also copies the profile picture into creator-uploads/pending/<uuid>.<ext>
-// (Meta's picture links expire), so join_creator() can use it as the creator's photo.
+// Nothing is copied at lookup time: the picture is saved only after the creator joins
+// (Meta's picture links expire after some days, so we keep our own copy in creator-uploads/pending/).
 //
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets), never in the repo:
 //   META_ACCESS_TOKEN   token with instagram_basic + instagram_manage_insights + pages_show_list + pages_read_engagement
@@ -34,7 +41,8 @@ const HANDLE = /^[a-z0-9._]{1,30}$/;
 
 const FRESH_FOUND_MS = 24 * 3600 * 1000;    // follower counts don't need to be fresher than a day
 const FRESH_MISSING_MS = 10 * 60 * 1000;    // short, so someone who just switched to a Creator account can retry
-const PIC_MAX_AGE_MS = 20 * 3600 * 1000;    // cleanup-uploads deletes unused copies after 24 h; renew before that
+const PURGE_AFTER_HOURS = 30;               // 24 h of reuse by the form + 6 h for tabs left open
+const PICTURES_PER_RUN = 10;                // the form saves most pictures itself; the job only catches misses
 const META_TIMEOUT_MS = 8000;               // Business Discovery usually answers in 1-2 s
 const PIC_TIMEOUT_MS = 8000;                // profile pictures are ~20-60 KB
 const PIC_MAX_BYTES = 3 * 1024 * 1024;      // same 3 MB limit as the creator-uploads bucket
@@ -44,7 +52,7 @@ const MEDIA_LIMIT = 12;                     // enough recent posts for averages,
 type Post = { url: string; likes: number; comments: number; type: string };
 type Result = {
   handle: string; status: string; username?: string; name?: string; followers?: number; media_count?: number;
-  bio?: string; picture?: string; pic_ready?: boolean;
+  bio?: string; picture?: string;
 };
 
 const cors = (req: Request) => {
@@ -106,8 +114,8 @@ export function stats(followers: number, media: Array<Record<string, unknown>>) 
   return { avg_likes, avg_comments, engagement, posts_per_week, top_posts };
 }
 
-// Copy Meta's profile picture into our private bucket. Optional: on any failure return null and
-// the form asks the creator to upload a photo instead.
+// Copy Meta's profile picture into our private bucket. Returns the path, or null on any failure
+// (the hourly job tries again, with a fresh link from Meta if the old one expired).
 async function copyPicture(url: string): Promise<string | null> {
   try {
     const r = await timed(url, PIC_TIMEOUT_MS);
@@ -154,15 +162,14 @@ async function lookup(handle: string): Promise<Result> {
   if (r && r.ok && bd) {
     const followers = bd.followers_count ?? 0;
     const s = stats(followers, (bd.media && bd.media.data) || []);
-    const pic_path = bd.profile_picture_url ? await copyPicture(bd.profile_picture_url) : null;
     const rec = {
       username: bd.username, name: bd.name || "", followers: bd.followers_count ?? null, follows: bd.follows_count ?? null,
       media_count: bd.media_count ?? null, bio: bd.biography || "", website: bd.website || "",
-      pic_url: bd.profile_picture_url || "", pic_path, ...s,
+      pic_url: bd.profile_picture_url || "", ...s,
     };
     await rpc("ig_record", { p_handle: handle, p_status: "found", p: rec });
     return { handle, status: "found", username: bd.username, name: bd.name || "", followers: bd.followers_count,
-             media_count: bd.media_count, bio: bd.biography || "", picture: bd.profile_picture_url || "", pic_ready: !!pic_path };
+             media_count: bd.media_count, bio: bd.biography || "", picture: bd.profile_picture_url || "" };
   }
   const e = (j && j.error) || {};
   // 110 / 2207013 = no Business or Creator account with that username (wrong handle, or a personal account)
@@ -178,17 +185,29 @@ async function lookup(handle: string): Promise<Result> {
 const pub = (row: Record<string, unknown>, handle: string): Result => ({
   handle, status: String(row.status), username: row.username as string, name: row.name as string,
   followers: row.followers as number, media_count: row.media_count as number,
-  bio: (row.bio as string) || "", picture: (row.pic_url as string) || "", pic_ready: !!row.pic_path,
+  bio: (row.bio as string) || "", picture: (row.pic_url as string) || "",
 });
 
-// a cached answer is good enough unless it's old, or it's "found" but our picture copy is about to be cleaned up
-const fresh = (row: Record<string, unknown> | null) => {
+// a cached answer is good enough unless it's old
+export const fresh = (row: Record<string, unknown> | null, now = Date.now()) => {
   if (!row) return false;
-  const age = Date.now() - Date.parse(String(row.checked_at));
-  if (row.status === "not_found") return age < FRESH_MISSING_MS;
-  const picAge = row.pic_at ? Date.now() - Date.parse(String(row.pic_at)) : Infinity;
-  return age < FRESH_FOUND_MS && (!row.pic_url || picAge < PIC_MAX_AGE_MS);
+  const age = now - Date.parse(String(row.checked_at));
+  return age < (row.status === "not_found" ? FRESH_MISSING_MS : FRESH_FOUND_MS);
 };
+
+// Save one creator's Instagram picture and attach it. If Meta's link has expired and we may
+// look the handle up again (the hourly job, not the public form), fetch a fresh link and retry once.
+type Due = { id: string; handle: string; pic_url: string };
+async function savePicture(d: Due, mayRelookup: boolean): Promise<string> {
+  let path = await copyPicture(d.pic_url);
+  if (!path && mayRelookup) {
+    const res = await refreshMany([d.handle], "cron");
+    if (res[0] && res[0].status === "found" && res[0].picture) path = await copyPicture(res[0].picture);
+  }
+  if (!path) return "failed";
+  return (await rpc("set_creator_photo", { p_id: d.id, p_path: path })) === true ? "saved" : "skipped";
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // several handles in a row, stopping politely at Meta's limits
 async function refreshMany(handles: string[], who: string) {
@@ -224,6 +243,14 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
       catch (err) { console.error(err); return json(req, { handle, status: "unavailable" }, 503); }
     }
 
+    if (body.action === "picture") {
+      const id = String(body.id || "");
+      if (!UUID.test(id)) return json(req, { status: "invalid" }, 400);
+      const due: Due[] = await rpc("ig_pictures_due", { p_id: id, p_limit: 1 });
+      if (!due.length) return json(req, { status: "skipped" });      // already saved, too old, or not ours to save
+      return json(req, { status: await savePicture(due[0], false) });
+    }
+
     if (body.action === "refresh") {
       const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const key = req.headers.get("apikey") || ANON;
@@ -235,8 +262,21 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
 
     if (body.action === "cron") {
       if (!CRON || req.headers.get("x-cron-key") !== CRON) return json(req, { error: "Forbidden" }, 403);
-      const stale: string[] = await rpc("ig_stale", { p_limit: 15 });
-      return json(req, { results: await refreshMany(stale, "cron") });
+      // each part runs even if an earlier one fails, so one problem doesn't stop the others
+      const out: Record<string, unknown> = {};
+      try { out.purged = await rpc("purge_stale_lookups", { p_hours: PURGE_AFTER_HOURS }); }
+      catch (err) { console.error(err); out.purged = "error"; }
+      try {
+        const due: Due[] = await rpc("ig_pictures_due", { p_limit: PICTURES_PER_RUN });
+        const pics: string[] = [];
+        for (const d of due) pics.push(await savePicture(d, true));
+        out.pictures = pics;
+      } catch (err) { console.error(err); out.pictures = "error"; }
+      try {
+        const stale: string[] = await rpc("ig_stale", { p_limit: 15 });
+        out.results = await refreshMany(stale, "cron");
+      } catch (err) { console.error(err); out.results = "error"; }
+      return json(req, out);
     }
 
     return json(req, { error: "Unknown action" }, 400);

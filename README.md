@@ -157,6 +157,7 @@ creator ─► /join ─► Supabase (Postgres + private uploads) ◄─ /admin 
 | `20261204000000_security_fixes.sql` | Two-step sign-in for reviewers (`is_admin()` needs the authenticator code), `stale_pending_uploads()` for the `cleanup-uploads` Edge Function ([how](docs/ONBOARDING.md#housekeeping-delete-unused-uploads-once-about-5-minutes)) | ✅ |
 | `20261205000000_observability.sql` | Feature flags (`feature_flags`, `client_config()`), event log (`events`, `log_events()`), quality score and **Form health** on `/admin` ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health)). Plan: `docs/PLATFORM_PLAN.md` | ✅ |
 | `20261208000000_short_form.sql` | **Short join form**: `join_creator()` (one screen, Instagram fills name, followers, photo, bio, best posts), `add_creator_details()` (optional details on the thank-you screen, 2-hour one-time secret), rate bands, `ig_verified`, engagement and top posts in `ig_lookups` ([how](docs/ONBOARDING.md#short-join-form-one-screen-december-2026)) | ⏳ run it, then redeploy `instagram` |
+| `20261209000000_join_end.sql` | **Join form v3** (Instagram last): `creators.country`, "haven't charged yet" rate band, international WhatsApp numbers, picture saved right after Join (`ig_pictures_due()`, `set_creator_photo()`), lookups of handles that never registered deleted after 30 hours (`purge_stale_lookups()`) ([how](docs/ONBOARDING.md#join-form-v3-instagram-last-december-2026)) | ⏳ run it, then redeploy `instagram` |
 
 > ⚠️ Don't re-run an **older** file after a newer one. `creator_onboarding.sql` and `form_parity.sql` hold older registration functions that would undo the hardening; both now stop with "Stopped: … already live" if you try. `publish_creators.sql` leaves the two-step `is_admin()` alone. To change a function, write a **new** migration with a later date.
 >
@@ -219,6 +220,7 @@ python -c "import re,hashlib,base64;s=open('index.html',encoding='utf-8').read()
 
 - [ ] Run `20261123000000_require_dob_rates.sql`
 - [ ] Short join form: run `20261208000000_short_form.sql`, then redeploy the `instagram` function (Verify JWT off) ([how](docs/ONBOARDING.md#short-join-form-one-screen-december-2026))
+- [ ] Join form v3: run `20261209000000_join_end.sql`, then redeploy the `instagram` function, then push ([how](docs/ONBOARDING.md#join-form-v3-instagram-last-december-2026))
 - [ ] Instagram Login (ownership check) for creators, planned for mid-December 2026
 - [ ] Security fixes: run `20261204000000_security_fixes.sql`, deploy `cleanup-uploads` and schedule it ([how](docs/ONBOARDING.md#housekeeping-delete-unused-uploads-once-about-5-minutes))
 - [ ] Real contact email, Instagram, LinkedIn and office hours in `content.js`; the phone number is hidden for now

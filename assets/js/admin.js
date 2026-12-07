@@ -228,7 +228,7 @@
     $("#list").innerHTML = rows.length ? rows.map((c) => `
       <button type="button" class="rv-row" data-id="${c.id}" aria-current="${current && current.id === c.id}">
         ${thumb(c, "rv-row__img")}
-        <span class="rv-row__txt"><b>${esc(c.name)}</b><small>@${esc(c.handle)}${igMark(c.handle)} · ${esc(c.city)}</small></span>
+        <span class="rv-row__txt"><b>${esc(c.name)}</b><small>@${esc(c.handle)}${igMark(c.handle)} · ${esc(c.city)}${c.country && c.country !== "India" ? " · " + esc(c.country) : ""}</small></span>
         <span class="rv-row__n">${fmt(Math.max(c.ig_followers || 0, c.yt_subscribers || 0))}</span>
       </button>`).join("") : `<p class="rv-muted rv-pad">Nobody here.</p>`;
   }
@@ -243,7 +243,7 @@
   const list = (a) => (a && a.length ? a.map(esc).join(", ") : "—");
   const fact = (k, v) => `<div class="rv-fact"><dt>${esc(k)}</dt><dd>${v || "—"}</dd></div>`;
   const RATE = { reel: "Reel", story: "Story", post: "Post", collab: "Collab post", yt_short: "YouTube Short", yt_long: "YouTube video" };
-  const BAND = { under_2k: "Under ₹2K", "2k_5k": "₹2K–5K", "5k_10k": "₹5K–10K", "10k_25k": "₹10K–25K", "25k_50k": "₹25K–50K", "50k_plus": "₹50K+" };
+  const BAND = { not_yet: "Hasn't charged yet", under_2k: "Under ₹2K", "2k_5k": "₹2K–5K", "5k_10k": "₹5K–10K", "10k_25k": "₹10K–25K", "25k_50k": "₹25K–50K", "50k_plus": "₹50K+" };
 
   /* ---------------- Instagram check (Meta API via the "instagram" Edge Function) ---------------- */
   function igBox(c) {
@@ -422,7 +422,7 @@
         <div>
           <span class="rv-status rv-status--${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>
           <h1>${esc(c.name)}</h1>
-          <p class="rv-muted">@${esc(c.handle)} · ${esc(c.city)}${c.state ? ", " + esc(c.state) : ""} · registered ${esc(day(c.submitted_at))}${c.source === "google_form" ? " (Google Form)" : ""}</p>
+          <p class="rv-muted">@${esc(c.handle)} · ${esc(c.city)}${c.state ? ", " + esc(c.state) : ""}${c.country && c.country !== "India" ? ", " + esc(c.country) : ""} · registered ${esc(day(c.submitted_at))}${c.source === "google_form" ? " (Google Form)" : ""}</p>
         </div>
       </div>
 

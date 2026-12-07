@@ -1126,3 +1126,39 @@ body.has-tray .frame { padding-bottom: 96px; }
 .join__more-form .join-step__title { font-size: clamp(1.2rem, 2vw, 1.5rem); }
 .join__more-form > .small { margin: -8px 0 0; color: var(--muted); }
 @media (max-width: 560px) { .join__more-form { padding: 16px; } }
+/* join form v3: "You'll need", date boxes, short consent, profile strength, folds, minimal chrome */
+.join__need { padding: 14px 16px; border-radius: 16px; background: var(--sheet); border: 1px solid var(--line); font-size: 0.92rem; line-height: 1.5; max-width: 380px; }
+.join__need p { margin: 0 0 6px; }
+.join__need ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.join__switch { margin-top: 4px; }
+.join__switch summary { cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
+.join__switch[open] summary { color: var(--ink); }
+.join__switch ol { margin: 8px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
+.join__switch p { margin: 0; color: var(--muted); }
+.join__opt { font-weight: 400; color: var(--muted); }
+.join__dob { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 10px; max-width: 340px; }
+.join__dob label { display: grid; gap: 6px; font-weight: 500 !important; font-size: 0.85rem !important; color: var(--muted); }
+.join__dob input { text-align: center; letter-spacing: .04em; }
+.join__terms { font-size: 0.85rem; color: var(--muted); margin: -4px 0 0 32px; }
+.join__terms summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.join__terms p { margin: 6px 0 0; line-height: 1.5; }
+.join__terms a { text-decoration: underline; }
+.join__strength { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--sheet); border: 1px solid var(--line); }
+.join__strength-head { display: flex; justify-content: space-between; font-size: 0.92rem; }
+.join__strength-head span { font-weight: 700; }
+.join__bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.join__bar span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width .4s var(--ease, ease); }
+.join__strength .small { margin: 0; color: var(--muted); }
+.join__fold { margin-top: 10px; }
+.join__fold > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.join__fold[open] > summary { margin-bottom: 10px; }
+.join__fold > .choice-grid + .join__other { margin-top: 12px; }
+.join__other { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.join__fold--big { margin-top: 0; border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+.join__fold--big[open] > summary { margin-bottom: 14px; }
+.join__fold-body { display: grid; gap: 18px; }
+@media (prefers-reduced-motion: reduce) { .join__bar span { transition: none; } }
+/* the join page keeps only the logo: no menu, no marketing footer */
+body[data-page="join"] .nav, body[data-page="join"] .header-cta, body[data-page="join"] .menu-btn, body[data-page="join"] .mobile-menu,
+body[data-page="join"] .footer__bar, body[data-page="join"] .footer__cta, body[data-page="join"] .footer__contact,
+body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { display: none !important; }

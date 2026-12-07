@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Join as a Creator — Right Team Digital</title>
   <link rel="canonical" href="https://rightteam.in/join">
-  <meta name="description" content="Register as a creator with Right Team Digital. One short form, under a minute. We review every profile and get in touch about brand collaborations that fit you.">
+  <meta name="description" content="Register as a creator with Right Team Digital. One short form, about a minute. We review every profile and get in touch about brand collaborations that fit you.">
   <meta name="theme-color" content="#f7f8f5">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=48">
+  <link rel="stylesheet" href="assets/css/site.css?v=49">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -21,8 +21,26 @@
     <div class="wrap form-wrap join">
       <aside class="join__intro">
         <h1 class="display h-lg">Join our creator network.</h1>
-        <p class="lede">One short form, under a minute. We fill in your Instagram details for you, and get in touch when a brand campaign fits your audience.</p>
-        <p class="small join__privacy">Your WhatsApp number, date of birth and rate stay private with our team. Only your name, handle, city, niche, audience size and photo can appear on our site, and only after we approve your profile.</p>
+        <p class="lede">One short form, about a minute. We message you on WhatsApp when a brand campaign fits your audience.</p>
+        <div class="join__need">
+          <p><b>You'll need</b></p>
+          <ul>
+            <li>A <b>Creator</b> or <b>Business</b> Instagram account
+              <details class="join__switch" id="switchHelp">
+                <summary>Personal account? Switch for free</summary>
+                <ol>
+                  <li>Open Instagram and go to your profile.</li>
+                  <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
+                  <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
+                </ol>
+                <p>You keep all your followers and posts.</p>
+              </details>
+            </li>
+            <li>Your WhatsApp number</li>
+            <li>About 1 minute</li>
+          </ul>
+        </div>
+        <p class="small join__privacy">WhatsApp, date of birth and rate stay private with our team. Your name, handle, city, niche, audience size and photo can appear on our site only after we approve your profile.</p>
       </aside>
 
       <form class="brief-form join__form" id="joinForm" novalidate>
@@ -31,32 +49,45 @@
         <!-- honeypot: real people never see or fill this -->
         <div class="join__hp" aria-hidden="true"><label for="j-website">Website</label><input id="j-website" name="website" tabindex="-1" autocomplete="off"></div>
 
-        <!-- Instagram first. The handle is looked up (supabase/functions/instagram), which fills in name, followers and photo. -->
         <section class="join-step" data-step="1" aria-labelledby="st1">
-          <h2 class="join-step__title" id="st1">Your Instagram</h2>
-          <div class="join__acct">
-            <p><b>We look up your profile on Instagram</b>, so you don't have to type your numbers. This works for <b>Creator</b> and <b>Business</b> accounts.</p>
-            <details>
-              <summary>Personal account? Switch for free in 1 minute</summary>
-              <ol>
-                <li>Open Instagram and go to your profile.</li>
-                <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
-                <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
-              </ol>
-              <p>You keep all your followers and posts, and you get free insights about your audience. Then come back and type your handle.</p>
-            </details>
+          <h2 class="join-step__title" id="st1">About you <small class="join__lock">🔒 WhatsApp, birth date and rate stay private</small></h2>
+
+          <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Include your country code, e.g. +91 98765 43210</span><input id="j-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="form-error" data-msg="Enter your WhatsApp number with the country code, e.g. +91 98765 43210.">Enter your WhatsApp number with the country code, e.g. +91 98765 43210.</span></div>
+
+          <div class="field" id="countryField"><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
+          <div class="field-row">
+            <div class="field" id="stateField"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
+            <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" maxlength="60" autocomplete="address-level1"></div>
+            <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
           </div>
+
+          <fieldset class="field" data-required="niches"><legend>Your niche</legend><span class="hint" id="nicheCount" aria-live="polite">Pick up to 3</span><div class="choice-grid" data-chips="niches" data-max="3"></div><span class="form-error">Pick at least one niche.</span></fieldset>
+
+          <fieldset class="field" data-required="rates"><legend>Your usual rate for one reel</legend><span class="hint">A rough range is fine, or the equivalent in your currency. We never share it.</span><div class="choice-grid" data-radios="bands"></div><span class="form-error">Choose your usual rate.</span></fieldset>
+
+          <fieldset class="field" id="dobField"><legend>Date of birth</legend><span class="hint">Brands need age for campaigns. Under 18? A parent must agree first.</span>
+            <div class="join__dob">
+              <label>Day<input id="j-dob-d" name="dob_d" inputmode="numeric" autocomplete="bday-day" maxlength="2" placeholder="DD"></label>
+              <label>Month<input id="j-dob-m" name="dob_m" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="MM"></label>
+              <label class="join__dob-y">Year<input id="j-dob-y" name="dob_y" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="YYYY"></label>
+            </div>
+            <span class="form-error" data-msg="Enter your date of birth.">Enter your date of birth.</span>
+          </fieldset>
+
+          <!-- Instagram last: nothing is looked up or stored until the creator gets here -->
+          <h2 class="join-step__title join-step__title--sub" id="st2">Your Instagram</h2>
           <div class="field" id="handleField"><label for="j-handle">Instagram handle</label><span class="hint">Type @yourname, or paste your profile link</span>
             <div class="join__handle"><input id="j-handle" name="handle" required autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" inputmode="url"><button class="btn btn--ghost" type="button" id="handleCheck">Check</button></div>
             <span class="form-error" data-msg="Enter your Instagram handle, e.g. @yourname.">Enter your Instagram handle, e.g. @yourname.</span>
             <div class="join__ig" id="handleIg" role="status" aria-live="polite" hidden></div>
           </div>
 
-          <!-- only when Instagram can't fill these in (it's down), or has no usable picture -->
+          <!-- only when Instagram doesn't answer -->
           <div class="join__manual" id="igManual" hidden>
             <div class="field" id="nameField"><label for="j-name">Your name</label><span class="hint">As brands should see it</span><input id="j-name" name="name" autocomplete="name" maxlength="80"><span class="form-error">Enter your name.</span></div>
             <div class="field" id="igFollowersField"><label for="j-ig">Instagram followers</label><span class="hint">You can type 12500, 12.5K or 1.2L</span><input id="j-ig" name="ig_followers" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter your follower count.</span></div>
           </div>
+          <!-- only when Instagram doesn't answer, or the account has no profile picture -->
           <div class="field" data-required="photo" id="photoField" hidden>
             <label for="j-photo">Profile photo</label>
             <span class="hint">A clear photo of your face. Brands see this first.</span>
@@ -65,17 +96,11 @@
             <span class="form-error" data-msg="Add a profile photo (JPG or PNG).">Add a profile photo (JPG or PNG).</span>
           </div>
 
-          <h2 class="join-step__title join-step__title--sub">About you <small class="join__lock">🔒 WhatsApp, birth date and rate stay private</small></h2>
-          <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">We'll message you here about campaigns</span><input id="j-wa" name="whatsapp" type="tel" autocomplete="tel" placeholder="+91" required><span class="form-error">Enter your WhatsApp number, e.g. 98765 43210.</span></div>
-          <div class="field-row">
-            <div class="field"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
-            <div class="field"><label for="j-city">City or town</label><input id="j-city" name="city" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
-          </div>
-          <fieldset class="field" data-required="niches"><legend>Your niche</legend><span class="hint">Pick up to 3</span><div class="choice-grid" data-chips="niches" data-max="3"></div><span class="form-error">Pick at least one niche.</span></fieldset>
-          <fieldset class="field" data-required="rates"><legend>Your usual rate for one reel</legend><span class="hint">A rough range is fine. We never share it.</span><div class="choice-grid" data-radios="bands"></div><span class="form-error">Choose your usual rate.</span></fieldset>
-          <div class="field" id="dobField"><label for="j-dob">Date of birth</label><input id="j-dob" name="date_of_birth" type="date" required autocomplete="bday"><span class="form-error" data-msg="Enter your date of birth.">Enter your date of birth.</span></div>
           <div class="field" data-required="consent">
-            <label class="join__consent"><input type="checkbox" name="consent" value="true"> <span>The information above is accurate. Right Team Private Limited may contact me on WhatsApp, email or phone about creator opportunities, and may show my public profile (name, handle, city, niche, audience size, photo) on its website after review. Registration doesn't guarantee a paid collaboration. See the <a href="privacy">privacy policy</a>.</span></label>
+            <label class="join__consent"><input type="checkbox" name="consent" value="true"> <span>My details are accurate. Right Team may contact me about collaborations and show my public profile after review.</span></label>
+            <details class="join__terms"><summary>What this means</summary>
+              <p>Right Team Private Limited may contact you on WhatsApp, email or phone about creator opportunities, and may show your public profile (name, handle, city, niche, audience size, photo) on its website after review. Your WhatsApp number, date of birth and rate are never shown. Registration doesn't guarantee a paid collaboration. See the <a href="privacy">privacy policy</a>.</p>
+            </details>
             <span class="form-error">Please tick this box to register.</span>
           </div>
         </section>
@@ -89,47 +114,63 @@
       <!-- after joining: optional details, same visit only (the page holds a 2-hour secret in memory) -->
       <div class="brief-form join__done" id="joinDone" hidden tabindex="-1">
         <h2 class="display h-md">You're in 🎉</h2>
-        <p class="lede">Thanks for joining. Our team reviews new profiles within 3 working days and will message you on WhatsApp.</p>
+        <p class="lede">Look out for a WhatsApp message from Right Team within 3 working days.</p>
+
+        <div class="join__strength" id="strength">
+          <div class="join__strength-head"><b>Profile strength</b> <span id="strengthLabel">Basic</span></div>
+          <div class="join__bar" role="progressbar" aria-labelledby="strengthLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><span id="strengthBar" style="width:40%"></span></div>
+          <p class="small" id="strengthTip">Add your rates and languages to be shown for more campaigns.</p>
+        </div>
 
         <form class="join__more-form" id="moreForm" novalidate>
-          <h3 class="join-step__title">Stand out to brands <small>Optional · takes 2 minutes</small></h3>
-          <p class="small">Profiles with rates, languages and YouTube get shown for more campaigns. Add what you like now: this page can save details until you close it.</p>
-          <div class="field" id="emailField"><label for="m-email">Email</label><input id="m-email" name="email" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
-          <fieldset class="field"><legend>Languages you create in</legend><div class="choice-grid" data-chips="langs"></div></fieldset>
-          <fieldset class="field" id="ratesField"><legend>Exact rates (₹)</legend><span class="hint">e.g. 5000 or 5K. Private to our team.</span>
+          <h3 class="join-step__title">Stand out to brands <small>Optional · saves while this page is open</small></h3>
+          <fieldset class="field" id="ratesField"><legend>Exact rates</legend><span class="hint">In ₹, or your currency. e.g. 5000 or 5K. Private to our team.</span>
             <div class="join__rates">
-              <label>Reel<input name="rate_reel" inputmode="numeric" placeholder="₹"></label>
-              <label>Story<input name="rate_story" inputmode="numeric" placeholder="₹"></label>
-              <label>Post<input name="rate_post" inputmode="numeric" placeholder="₹"></label>
-              <label>Collab post<input name="rate_collab" inputmode="numeric" placeholder="₹"></label>
-              <label>YouTube short<input name="rate_yt_short" inputmode="numeric" placeholder="₹"></label>
-              <label>YouTube video<input name="rate_yt_long" inputmode="numeric" placeholder="₹"></label>
+              <label>Reel<input name="rate_reel" inputmode="numeric"></label>
+              <label>Story<input name="rate_story" inputmode="numeric"></label>
+              <label>Post<input name="rate_post" inputmode="numeric"></label>
+              <label>Collab post<input name="rate_collab" inputmode="numeric"></label>
+              <label>YouTube short<input name="rate_yt_short" inputmode="numeric"></label>
+              <label>YouTube video<input name="rate_yt_long" inputmode="numeric"></label>
             </div>
             <span class="form-error">Enter rates as numbers, e.g. 5000 or 5K.</span>
           </fieldset>
-          <div class="field-row">
-            <div class="field" id="ytLinkField"><label for="m-ytlink">YouTube channel link</label><input id="m-ytlink" name="yt_link" type="url" inputmode="url" placeholder="https://youtube.com/@…"><span class="form-error">Paste the full link, starting with https://</span></div>
-            <div class="field" id="ytSubsField"><label for="m-yt">YouTube subscribers</label><input id="m-yt" name="yt_subscribers" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter a number, e.g. 4500 or 4.5K.</span></div>
-          </div>
-          <fieldset class="field"><legend>Where else are you active?</legend><div class="choice-grid" data-chips="platforms"></div></fieldset>
-          <fieldset class="field"><legend>What do you make?</legend><div class="choice-grid" data-chips="roles"></div></fieldset>
-          <fieldset class="field"><legend>Collaborations you're open to</legend><div class="choice-grid" data-chips="collabs"></div></fieldset>
-          <div class="field-row">
-            <div class="field"><label for="m-travel">Open to outstation campaigns?</label><select id="m-travel" name="open_to_travel"><option value="">Choose…</option><option value="true">Yes</option><option value="false">No, only in my city</option></select></div>
-            <div class="field"><label for="m-gender">Gender</label><select id="m-gender" name="gender"><option value="">Choose…</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label for="m-worked">Have you worked with brands before?</label><select id="m-worked" name="worked_with_brands"><option value="">Choose…</option><option value="true">Yes</option><option value="false">Not yet</option></select></div>
-            <div class="field" id="brandsField"><label for="m-brands">Which brands?</label><input id="m-brands" name="brands" maxlength="300" placeholder="e.g. Amul, boAt, a local café"></div>
-          </div>
-          <div class="field"><label for="m-aud">Cities a brand would reach through you</label><input id="m-aud" name="audience_in" maxlength="60" autocomplete="off" placeholder="City 1, City 2, City 3"></div>
-          <div class="field"><label for="m-style">Your content style in 2–3 lines</label><span class="hint">e.g. "Funny Gujarati food reels shot on the street, fast cuts and honest reviews."</span><textarea id="m-style" name="style" maxlength="600" rows="3"></textarea></div>
-          <div class="field-row">
-            <div class="field" id="portField"><label for="m-port">Portfolio link</label><span class="hint">Drive folder, website or highlights</span><input id="m-port" name="portfolio_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
-            <div class="field" id="otherField"><label for="m-other">Other profile link</label><span class="hint">Facebook, X, Snapchat, podcast…</span><input id="m-other" name="other_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
-          </div>
-          <div class="field"><label for="m-ins">Instagram insights screenshots</label><span class="hint">Reach, audience age and top cities. Up to 3 images. Private to our team.</span><input id="m-ins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="insCount"></span></div>
-          <div class="field"><label for="m-ytins">YouTube Studio analytics screenshots</label><span class="hint">Views, watch time and audience. Up to 2 images. Private to our team.</span><input id="m-ytins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="ytInsCount"></span></div>
+          <fieldset class="field" id="langsField"><legend>Languages you create in</legend><span class="hint" id="langCount">Pick all that apply</span>
+            <div class="choice-grid" data-chips="langs_top"></div>
+            <details class="join__fold"><summary>More languages</summary>
+              <div class="choice-grid" data-chips="langs_more"></div>
+              <label class="join__other">Other languages<input id="m-lang-other" name="lang_other" maxlength="120" placeholder="e.g. Garhwali, Swahili"></label>
+            </details>
+          </fieldset>
+          <div class="field" id="emailField"><label for="m-email">Email</label><input id="m-email" name="email" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
+
+          <details class="join__fold join__fold--big"><summary>More details (optional)</summary>
+            <div class="join__fold-body">
+              <div class="field-row">
+                <div class="field" id="ytLinkField"><label for="m-ytlink">YouTube channel link</label><input id="m-ytlink" name="yt_link" type="url" inputmode="url" placeholder="https://youtube.com/@…"><span class="form-error">Paste the full link, starting with https://</span></div>
+                <div class="field" id="ytSubsField"><label for="m-yt">YouTube subscribers</label><input id="m-yt" name="yt_subscribers" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter a number, e.g. 4500 or 4.5K.</span></div>
+              </div>
+              <fieldset class="field"><legend>Where else are you active?</legend><div class="choice-grid" data-chips="platforms"></div></fieldset>
+              <fieldset class="field"><legend>What do you make?</legend><div class="choice-grid" data-chips="roles"></div></fieldset>
+              <fieldset class="field"><legend>Collaborations you're open to</legend><div class="choice-grid" data-chips="collabs"></div></fieldset>
+              <div class="field-row">
+                <div class="field"><label for="m-travel">Open to outstation campaigns?</label><select id="m-travel" name="open_to_travel"><option value="">Choose…</option><option value="true">Yes</option><option value="false">No, only in my city</option></select></div>
+                <div class="field"><label for="m-gender">Gender</label><select id="m-gender" name="gender"><option value="">Choose…</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label for="m-worked">Have you worked with brands before?</label><select id="m-worked" name="worked_with_brands"><option value="">Choose…</option><option value="true">Yes</option><option value="false">Not yet</option></select></div>
+                <div class="field" id="brandsField"><label for="m-brands">Which brands?</label><input id="m-brands" name="brands" maxlength="300" placeholder="e.g. a local café, a skincare brand"></div>
+              </div>
+              <div class="field"><label for="m-aud">Cities a brand would reach through you</label><input id="m-aud" name="audience_in" maxlength="60" autocomplete="off" placeholder="City 1, City 2, City 3"></div>
+              <div class="field"><label for="m-style">Your content style in 2–3 lines</label><span class="hint">e.g. "Funny food reels shot on the street, fast cuts and honest reviews."</span><textarea id="m-style" name="style" maxlength="600" rows="3"></textarea></div>
+              <div class="field-row">
+                <div class="field" id="portField"><label for="m-port">Portfolio link</label><span class="hint">Drive folder, website or highlights</span><input id="m-port" name="portfolio_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
+                <div class="field" id="otherField"><label for="m-other">Other profile link</label><span class="hint">Facebook, X, Snapchat, podcast…</span><input id="m-other" name="other_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
+              </div>
+              <div class="field"><label for="m-ins">Instagram insights screenshots</label><span class="hint">Reach, audience age and top cities. Up to 3 images. Private to our team.</span><input id="m-ins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="insCount"></span></div>
+              <div class="field"><label for="m-ytins">YouTube Studio analytics screenshots</label><span class="hint">Views, watch time and audience. Up to 2 images. Private to our team.</span><input id="m-ytins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="ytInsCount"></span></div>
+            </div>
+          </details>
           <div class="form-status" id="moreStatus" role="status" aria-live="polite"></div>
           <div class="join__nav"><button class="btn btn--ink" type="submit" id="moreSave">Save details <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button></div>
         </form>
@@ -145,6 +186,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=41"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=11"></script>
+<script src="assets/js/join.js?v=12"></script>
 </body>
 </html>

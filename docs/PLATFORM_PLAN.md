@@ -39,6 +39,14 @@ Rules that keep it secure and controlled:
 - **Creator login will be Instagram Login** (was: email code), planned within about a week. It replaces Phase 2's email sign-in and is the ownership check the short form lacks. Earlier registrants are not claimed automatically; the team contacts them.
 - The short form's design: the form is blocked only when Instagram answers "not found"; if Instagram doesn't answer, the creator types name and followers and uploads a photo, and the profile is marked not verified. Rate is a range (6 bands), not exact numbers. Optional details are saved on the thank-you screen with a 2-hour one-time secret.
 
+## Update 2026-12-07 (later): join form v3
+
+- The team moved the whole Instagram step to the **end** of the form: no lookup or stored data for creators who stop halfway. `20261209000000_join_end.sql` + the updated `instagram` function.
+- The Instagram picture is copied **after** Join (the form calls the function; the hourly job is the backup). Lookups of handles that never registered are deleted after **30 hours**.
+- Creators can be international: country field, WhatsApp with any country code, ₹ bands "or the equivalent in your currency".
+- Dropped by the team: a personalised DM link per creator (the DM sender pastes one message to everyone). Kept for later: a creator profile page (needs Instagram Login first).
+- No new infrastructure (load balancer, Redis, queues, containers): at 100–150 DMs a day the limit that matters is Meta's ~200 lookups an hour, and caching lookups for 24 hours already covers it.
+
 ## Phases
 
 ### Phase 1: control and visibility (this change)

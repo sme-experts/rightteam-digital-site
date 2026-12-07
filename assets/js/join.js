@@ -1,16 +1,18 @@
-/* Creator join form (join.html), short version.
-   Stage 1 (one screen): Instagram handle, WhatsApp, state + city/town, niches, rate band, date of birth, consent.
-     The handle is looked up on Instagram first (Edge Function "instagram"):
-       found      -> "Is this you?" card; name, followers and photo come from Instagram
-       not_found  -> one message for misspelt handles and personal accounts; joining is blocked
-       anything else (Instagram or our server down, or the lookup switched off) -> a server message,
-                     and the creator types name + followers and uploads a photo instead
-   Stage 2 (thank-you screen, optional): more details, saved with a secret that join_creator()
-     returned. The secret lives only in this page's memory, for 2 hours: closing the tab ends it.
-   Supabase calls (see supabase/migrations/20261208000000_short_form.sql):
+/* Creator join form (join.html), v3: private details first, Instagram last.
+   One screen: WhatsApp, country + state/region + city, niches, rate band, date of birth,
+   then the Instagram handle ("Is this you?"), consent, Join.
+   Nothing about the creator is looked up or stored until they reach the Instagram step:
+     found      -> "Is this you?"; name, followers, bio and top posts come from Instagram.
+                   The picture is saved into our storage right after Join (action "picture").
+     not_found  -> short message; joining is blocked
+     no answer  -> they type name + followers and upload a photo instead
+   After Join: optional details, saved with a secret join_creator() returned. The secret lives only
+   in this page's memory, for 2 hours: closing the tab ends it.
+   Supabase (see supabase/migrations/20261209000000_join_end.sql):
      POST /rest/v1/rpc/handle_available, /rpc/join_creator, /rpc/add_creator_details
+     POST /functions/v1/instagram  { action: "check" | "picture" }
      POST /storage/v1/object/creator-uploads/pending/<uuid>.jpg   (photo / screenshots)
-   Events go through assets/js/rt-core.js: step numbers, field names and outcomes only, never answers. */
+   Events go through assets/js/rt-core.js: field names and outcomes only, never answers. */
 (() => {
   const form = document.getElementById("joinForm");
   if (!form) return;
@@ -20,55 +22,93 @@
   const API = (CFG.supabaseUrl || "").replace(/\/$/, "");
   const KEY = CFG.supabaseAnonKey || "";
   const READY = !!(API && KEY);
-  const DRAFT = "rt-join-draft-v2";
-  const CONSENT_VERSION = "2026-12";
-  const VARIANT = "short";
+  const DRAFT = "rt-join-draft-v3";
+  const CONSENT_VERSION = "2026-12b";
+  const VARIANT = "end";
+  const MAX_LANGS = 20;            // the server keeps up to 20
   const core = window.RTCore || { flags: Promise.resolve({}), log() {}, flush() {} };
   const t0 = Date.now();
   let touched = false, finished = false;
-  try { localStorage.removeItem("rt-join-draft-v1"); } catch { /* the old form's draft */ }
+  try { localStorage.removeItem("rt-join-draft-v1"); localStorage.removeItem("rt-join-draft-v2"); } catch { /* older drafts */ }
 
-  // option values are what the site shows, so publishing needs no mapping
   const OPT = {
+    countries: ["India", "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
+      "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia",
+      "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada",
+      "Cape Verde", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Côte d'Ivoire",
+      "Croatia", "Cuba", "Cyprus", "Czechia", "Democratic Republic of the Congo", "Denmark", "Djibouti", "Dominica", "Dominican Republic",
+      "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France",
+      "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti",
+      "Honduras", "Hong Kong", "Hungary", "Iceland", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Jamaica", "Japan", "Jordan",
+      "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein",
+      "Lithuania", "Luxembourg", "Macao", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania",
+      "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar", "Namibia",
+      "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman",
+      "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar",
+      "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino",
+      "São Tomé and Príncipe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia",
+      "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden",
+      "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago",
+      "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States",
+      "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"],
     states: ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
       "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
       "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
       "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
       "Ladakh", "Lakshadweep", "Puducherry"],
     niches: ["Fashion & Beauty", "Lifestyle", "Food", "Travel", "Health & Fitness", "Tech", "Business", "Finance & Education", "Parenting", "Comedy", "Gaming", "City & Local"],
-    bands: [["under_2k", "Under ₹2K"], ["2k_5k", "₹2K–5K"], ["5k_10k", "₹5K–10K"], ["10k_25k", "₹10K–25K"], ["25k_50k", "₹25K–50K"], ["50k_plus", "₹50K+"]],
-    langs: ["Gujarati", "Hindi", "English", "Marathi", "Punjabi", "Sindhi", "Rajasthani", "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam", "Urdu"],
+    bands: [["not_yet", "Haven't charged yet"], ["under_2k", "Under ₹2K"], ["2k_5k", "₹2K–5K"], ["5k_10k", "₹5K–10K"], ["10k_25k", "₹10K–25K"], ["25k_50k", "₹25K–50K"], ["50k_plus", "₹50K+"]],
+    langs_top: ["Hindi", "English", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Kannada", "Malayalam", "Odia", "Punjabi", "Urdu", "Assamese", "Bhojpuri"],
+    langs_more: ["Maithili", "Konkani", "Kashmiri", "Sindhi", "Nepali", "Manipuri", "Dogri", "Bodo", "Santali", "Sanskrit", "Rajasthani", "Haryanvi", "Tulu", "Chhattisgarhi",
+      "Arabic", "Spanish", "French", "Portuguese", "German", "Indonesian", "Malay", "Russian", "Japanese", "Korean", "Mandarin", "Turkish", "Thai", "Sinhala"],
     platforms: ["YouTube", "Facebook", "Snapchat", "X", "LinkedIn", "Podcasts"],
     roles: ["Influencer / content creator", "YouTube videos", "UGC", "Shoots & edits", "Podcasts", "AI content", "Blogging"],
     collabs: ["Paid collabs", "Long-term partnerships", "Influencer campaigns", "Events", "UGC without posting", "Podcasts", "Barter", "Affiliate"],
   };
   // which field each server-side hint belongs to
   const HINT_FIELD = { handle: "#handleField", name: "#nameField", ig_followers: "#igFollowersField", photo: "#photoField",
-    whatsapp: "#waField", state: "#j-state", city: "#j-city", niches: "[data-required=niches]", rates: "[data-required=rates]",
-    date_of_birth: "#dobField", consent: "[data-required=consent]", email: "#emailField", yt_subscribers: "#ytSubsField", insights: "#m-ins" };
+    whatsapp: "#waField", country: "#countryField", state: "#stateField", city: "#cityField", niches: "[data-required=niches]",
+    rates: "[data-required=rates]", date_of_birth: "#dobField", consent: "[data-required=consent]",
+    email: "#emailField", yt_subscribers: "#ytSubsField", insights: "#m-ins" };
 
   /* ---------- build chips, radios, selects ---------- */
   $$("[data-chips]").forEach((box) => {
     const key = box.dataset.chips, pre = box.closest("#moreForm") ? "m" : "c";
-    box.innerHTML = OPT[key].map((v, i) => `<input type="checkbox" name="${key}" id="${pre}-${key}-${i}" value="${v}"><label for="${pre}-${key}-${i}">${v}</label>`).join("");
-    const max = +box.dataset.max || 0;
-    if (max) box.addEventListener("change", () => {
-      const on = $$("input:checked", box).length;
-      $$("input", box).forEach((x) => { x.disabled = !x.checked && on >= max; });
-    });
+    const name = key.startsWith("langs") ? "langs" : key;
+    box.innerHTML = OPT[key].map((v, i) => `<input type="checkbox" name="${name}" id="${pre}-${key}-${i}" value="${v}"><label for="${pre}-${key}-${i}">${v}</label>`).join("");
   });
   $$("[data-radios]").forEach((box) => {
     const key = box.dataset.radios;
     box.innerHTML = OPT[key].map(([v, t], i) => `<input type="radio" name="rate_band" id="r-${key}-${i}" value="${v}"><label for="r-${key}-${i}">${t}</label>`).join("");
   });
   $$("select[data-options]").forEach((sel) => {
-    sel.innerHTML = `<option value="">Choose…</option>` + OPT[sel.dataset.options].map((v) => `<option>${v}</option>`).join("");
+    const key = sel.dataset.options;
+    sel.innerHTML = (key === "countries" ? "" : `<option value="">Choose…</option>`) + OPT[key].map((v) => `<option>${v}</option>`).join("");
   });
+  // a limit across one or more chip groups: greys out the rest and says how many are picked
+  const limit = (inputs, max, countEl, word) => {
+    const sync = () => {
+      const on = inputs().filter((x) => x.checked).length;
+      inputs().forEach((x) => { x.disabled = !x.checked && on >= max; });
+      if (countEl) countEl.textContent = on ? `${on} of ${max} picked${on >= max ? " (that's the most)" : ""}` : word;
+    };
+    return sync;
+  };
+  const syncNiches = limit(() => $$("input[name=niches]", form), 3, $("#nicheCount"), "Pick up to 3");
+  form.addEventListener("change", (e) => { if (e.target.name === "niches") syncNiches(); });
+
+  /* ---------- country: India picks a state, everyone else types a region ---------- */
+  const country = form.elements.country, stateField = $("#stateField"), regionField = $("#regionField");
+  const syncCountry = () => {
+    const india = country.value === "India";
+    stateField.hidden = !india; regionField.hidden = india;
+  };
+  country.addEventListener("change", syncCountry);
 
   /* ---------- small helpers ---------- */
   // counts: 12500 / 12.5k / 1.2L / 1.5M
   const parseCount = (s) => {
-    s = String(s || "").toLowerCase().replace(/[,\s+₹]/g, "");
+    s = String(s || "").toLowerCase().replace(/[,\s+₹$€£]/g, "");
     if (!s) return 0;
     const m = s.match(/^(\d+(?:\.\d+)?)(k|l|lakh|m)?$/);
     if (!m) return NaN;
@@ -88,7 +128,7 @@
     if (m) s = /^(p|reel|reels|tv|explore|accounts)$/i.test(m[1]) ? "" : m[1];
     return s.replace(/^@+/, "").replace(/[/?#].*$/, "").toLowerCase();
   };
-  const waDigits = (v) => String(v || "").replace(/[\s()-]/g, "");
+  const waDigits = (v) => String(v || "").replace(/[\s().-]/g, "");
   const waOk = (v) => /^\+?\d{10,15}$/.test(waDigits(v));
   const escT = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : String(n));
@@ -102,6 +142,32 @@
   };
   const visible = (el) => !el.closest("[hidden]");
 
+  /* ---------- date of birth: three boxes ---------- */
+  const dob = { d: $("#j-dob-d"), m: $("#j-dob-m"), y: $("#j-dob-y") };
+  [dob.d, dob.m].forEach((el, i) => el.addEventListener("input", () => {
+    el.value = el.value.replace(/\D/g, "");
+    if (el.value.length === 2) [dob.m, dob.y][i].focus();   // move on once two digits are in
+  }));
+  dob.y.addEventListener("input", () => { dob.y.value = dob.y.value.replace(/\D/g, ""); });
+  const dobValue = () => {
+    const d = +dob.d.value, m = +dob.m.value, y = +dob.y.value;
+    if (!d || !m || dob.y.value.length !== 4) return "";
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return "";   // e.g. 31/02
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  };
+  const dobMsg = () => {
+    const v = dobValue();
+    if (!dob.d.value && !dob.m.value && !dob.y.value) return "Enter your date of birth.";
+    if (!v) return "Check the date: day, month and a 4-digit year.";
+    const [y, m, d] = v.split("-").map(Number), t = new Date();
+    let age = t.getFullYear() - y;
+    if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) age--;
+    if (age < 13) return "You need to be at least 13 to join.";
+    if (age > 100) return "Check the year of your date of birth.";
+    return "";
+  };
+
   /* ---------- API ---------- */
   const headers = (extra) => ({ apikey: KEY, Authorization: `Bearer ${KEY}`, ...extra });
   async function rpc(fn, body) {
@@ -110,6 +176,8 @@
     if (!r.ok) { const e = new Error((j && j.message) || "Request failed"); e.hint = j && j.hint; throw e; }
     return j;
   }
+  const igCall = (body, opts = {}) => fetch(`${API}/functions/v1/instagram`,
+    { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), ...opts });
   async function upload(blob, hint = "photo") {
     const path = `pending/${crypto.randomUUID()}.jpg`;
     const r = await fetch(`${API}/storage/v1/object/creator-uploads/${path}`, { method: "POST", headers: headers({ "Content-Type": "image/jpeg", "x-upsert": "false" }), body: blob });
@@ -139,21 +207,18 @@
   const track = (fn) => () => { const p = fn(); pending.add(p); p.finally(() => pending.delete(p)); };
   const settle = () => Promise.allSettled([...pending]);
 
-  /* ---------- Instagram lookup ---------- */
+  /* ---------- Instagram lookup (the last section) ---------- */
   const handleField = $("#handleField"), handleIg = $("#handleIg"), manual = $("#igManual"), photoField = $("#photoField");
-  const acct = $(".join__acct details");
   // ig.state: "" (not checked) | "found" | "not_found" | "error" | "taken"
   let ig = { state: "", handle: "", data: null }, igSeq = 0, photoBlob = null;
   const igSay = (cls, html) => { handleIg.className = `join__ig ${cls}`; handleIg.innerHTML = html; handleIg.hidden = !html; };
   const syncManual = () => {
     manual.hidden = ig.state !== "error";
-    photoField.hidden = !(ig.state === "error" || (ig.state === "found" && !(ig.data && ig.data.pic_ready)));
+    photoField.hidden = !(ig.state === "error" || (ig.state === "found" && !(ig.data && ig.data.picture)));
   };
-  const NOT_FOUND = (h) => `<div><b>We couldn't find @${escT(h)} on Instagram.</b> That means one of two things:
-    <ul><li>the handle is <b>spelt differently</b> (check it against your Instagram profile), or</li>
-    <li>it's a <b>personal account</b>. We can only see Creator and Business accounts. <button type="button" class="join__link" data-show-switch>How to switch (free)</button></li></ul>
-    Fix it and press <b>Check</b>. You can join once we find your account.</div>`;
-  const SERVER_DOWN = `<div><b>Instagram isn't responding right now</b>, so we can't fill in your details. Add your name, follower count and a photo below, and carry on.</div>`;
+  const NOT_FOUND = (h) => `<div>We couldn't find <b>@${escT(h)}</b>. Check the spelling, or switch to a Creator or Business account
+    (<button type="button" class="join__link" data-show-switch>how</button>), then press <b>Check</b>.</div>`;
+  const SERVER_DOWN = `<div><b>Instagram isn't responding right now.</b> Add your name, follower count and a photo below, and carry on.</div>`;
 
   async function lookupHandle() {
     const raw = form.handle.value, h = normHandle(raw), seq = ++igSeq;
@@ -179,10 +244,8 @@
     if ((await core.flags).join_ig_lookup !== false) {
       igSay("is-wait", "Looking you up on Instagram…");
       const igT = Date.now();
-      try {
-        const res = await fetch(`${API}/functions/v1/instagram`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ action: "check", handle: h }) });
-        j = await res.json().catch(() => null);
-      } catch { /* network: handled as "Instagram isn't responding" */ }
+      try { j = await (await igCall({ action: "check", handle: h })).json().catch(() => null); }
+      catch { /* network: handled as "Instagram isn't responding" */ }
       if (seq !== igSeq) return;
       core.log("ig.lookup.result", { status: (j && j.status) || "error", ms: Date.now() - igT, variant: VARIANT });
     }
@@ -191,7 +254,7 @@
       ig = { state: "found", handle: h, data: j };
       // no inline onerror: the site's CSP blocks inline handlers. A broken picture is removed below.
       const pic = /^https:\/\//.test(j.picture || "") ? `<img class="join__me-pic" src="${escT(j.picture)}" alt="" referrerpolicy="no-referrer">` : "";
-      igSay("is-found", `${pic}<div><b>Is this you?</b><br>@${escT(j.username || h)}${j.name ? ` · ${escT(j.name)}` : ""}${typeof j.followers === "number" ? ` · ${nfmt(j.followers)} followers` : ""}${typeof j.media_count === "number" ? ` · ${j.media_count} posts` : ""}<br><span class="join__ig-sub">We'll use your name, followers and profile picture from Instagram. Not you? Change the handle above.</span></div>`);
+      igSay("is-found", `${pic}<div><b>Is this you?</b><br>@${escT(j.username || h)}${j.name ? ` · ${escT(j.name)}` : ""}${typeof j.followers === "number" ? ` · ${nfmt(j.followers)} followers` : ""}<br><span class="join__ig-sub">We'll use your name, followers and profile picture from Instagram. Not you? Change the handle above.</span></div>`);
       const img = $(".join__me-pic", handleIg);
       if (img) img.addEventListener("error", () => img.remove(), { once: true });
     } else if (j && j.status === "not_found") {
@@ -210,10 +273,10 @@
   form.handle.addEventListener("input", () => { if (normHandle(form.handle.value) !== ig.handle) { ig = { state: "", handle: "", data: null }; igSay("", ""); syncManual(); } });
   handleIg.addEventListener("click", (e) => {
     if (!e.target.closest("[data-show-switch]")) return;
-    acct.open = true; acct.scrollIntoView({ block: "nearest" }); $("summary", acct).focus();
+    const help = $("#switchHelp"); help.open = true; help.scrollIntoView({ block: "center" }); $("summary", help).focus();
   });
 
-  /* ---------- photo (only when Instagram couldn't give us one) ---------- */
+  /* ---------- photo (only when Instagram can't give us one) ---------- */
   const photoIn = $("#j-photo"), preview = $("#photoPreview"), photoLabel = $("#photoLabel");
   photoIn.addEventListener("change", track(async () => {
     const f = photoIn.files[0];
@@ -234,11 +297,11 @@
     }
   }));
 
-  /* ---------- draft: survives a refresh (never the private answers) ---------- */
-  const KEEP = ["handle", "state", "city", "niches"];
+  /* ---------- draft: survives a refresh (never WhatsApp, birth date or rate) ---------- */
+  const KEEP = ["country", "state", "region", "city", "handle"];
   const saveDraft = () => {
-    const d = {};
-    KEEP.forEach((n) => { d[n] = n === "niches" ? $$("input[name=niches]:checked", form).map((x) => x.value) : form.elements[n].value; });
+    const d = { niches: $$("input[name=niches]:checked", form).map((x) => x.value) };
+    KEEP.forEach((n) => { d[n] = form.elements[n].value; });
     try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* private mode */ }
   };
   let restored = false;
@@ -246,11 +309,15 @@
     const d = JSON.parse(localStorage.getItem(DRAFT) || "null");
     if (d) {
       restored = true;
-      ["handle", "state", "city"].forEach((n) => { if (typeof d[n] === "string") form.elements[n].value = d[n]; });
+      KEEP.forEach((n) => { if (typeof d[n] === "string" && d[n]) form.elements[n].value = d[n]; });
       $$("input[name=niches]", form).forEach((x) => { x.checked = (d.niches || []).includes(x.value); });
-      $$("[data-chips][data-max]", form).forEach((b) => b.dispatchEvent(new Event("change")));
     }
   } catch { /* ignore a broken draft */ }
+  syncCountry(); syncNiches();
+  // a restored handle is NOT looked up now: lookups happen only when the creator reaches the Instagram step
+  form.addEventListener("input", saveDraft);
+  form.addEventListener("change", saveDraft);
+  form.addEventListener("input", () => { touched = true; }, { once: true });
   // a field's error goes away as soon as it's being fixed (the handle's is managed by the lookup)
   const clearOnEdit = (e) => {
     const field = e.target.closest(".field");
@@ -258,39 +325,25 @@
   };
   form.addEventListener("input", clearOnEdit);
   form.addEventListener("change", clearOnEdit);
-  $("#moreForm").addEventListener("input", clearOnEdit);
-  form.addEventListener("input", saveDraft);
-  form.addEventListener("change", saveDraft);
-  form.addEventListener("input", () => { touched = true; }, { once: true });
   core.log("form.view", { restored, variant: VARIANT });
   core.log("form.step.view", { step: 1, variant: VARIANT });
-  if (form.handle.value.trim()) lookupHandle(); // a restored draft: show what Instagram says again
 
   /* ---------- validation ---------- */
-  const dobMsg = (val) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val || "");
-    if (!m) return "Enter your date of birth.";
-    const t = new Date();
-    let age = t.getFullYear() - +m[1];
-    if (t.getMonth() + 1 < +m[2] || (t.getMonth() + 1 === +m[2] && t.getDate() < +m[3])) age--;
-    if (age < 13) return "You need to be at least 13 to join.";
-    if (age > 100) return "Check the year of your date of birth.";
-    return "";
-  };
   const checks = () => {
-    const f = form.elements;
+    const f = form.elements, india = country.value === "India";
     return [
+      ["whatsapp", "#waField", () => waOk(f.whatsapp.value)],
+      ["country", "#countryField", () => OPT.countries.includes(country.value)],
+      ["state", "#stateField", () => !india || OPT.states.includes(f.state.value)],
+      ["city", "#cityField", () => f.city.value.trim().length >= 2],
+      ["niches", "[data-required=niches]", () => $$("input[name=niches]:checked", form).length > 0],
+      ["rates", "[data-required=rates]", () => !!$("input[name=rate_band]:checked", form)],
+      ["date_of_birth", "#dobField", () => dobMsg() === "", () => dobMsg()],
       ["handle", "#handleField", () => /^[a-z0-9._]{1,30}$/.test(normHandle(f.handle.value)) && ig.state !== "not_found" && ig.state !== "taken",
         () => (ig.state === "not_found" ? "We couldn't find this account on Instagram." : ig.state === "taken" ? "This handle is already registered. Message us on Instagram to update your profile." : null)],
       ["name", "#nameField", () => !visible(f.name) || f.name.value.trim().length >= 2],
       ["ig_followers", "#igFollowersField", () => !visible(f.ig_followers) || parseCount(f.ig_followers.value) > 0],
       ["photo", "#photoField", () => !visible(photoIn) || !!photoBlob],
-      ["whatsapp", "#waField", () => waOk(f.whatsapp.value)],
-      ["state", "#j-state", () => OPT.states.includes(f.state.value)],
-      ["city", "#j-city", () => f.city.value.trim().length >= 2],
-      ["niches", "[data-required=niches]", () => $$("input[name=niches]:checked", form).length > 0],
-      ["rates", "[data-required=rates]", () => !!$("input[name=rate_band]:checked", form)],
-      ["date_of_birth", "#dobField", () => dobMsg(f.date_of_birth.value) === "", () => dobMsg(f.date_of_birth.value)],
       ["consent", "[data-required=consent]", () => f.consent.checked],
     ];
   };
@@ -320,23 +373,24 @@
     if (f.join_open !== false) return;
     const box = $("#joinSetup");
     box.hidden = false; box.classList.add("is-shown");
-    box.textContent = `New registrations are paused for a short while. Your answers are saved on this device; please come back later${email ? " or email us at " + email : ""}.`;
+    box.textContent = `New registrations are paused for a short while. Please come back later${email ? " or email us at " + email : ""}.`;
     next.disabled = true;
     core.log("form.closed.view");
   });
   addEventListener("pagehide", () => {
-    if (touched && !finished) { core.log("form.abandon", { step: 1, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }
+    if (touched && !finished) { core.log("form.abandon", { step: ig.state ? 2 : 1, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }
   });
 
   /* ---------- join ---------- */
   let busy = false, joined = null; // joined = { id, token } from join_creator, kept in memory only
   const payload = (photoPath) => {
-    const f = form.elements, v = (n) => f[n].value.trim();
+    const f = form.elements, v = (n) => f[n].value.trim(), india = country.value === "India";
     const p = {
-      website: v("website"), handle: normHandle(v("handle")), whatsapp: waDigits(v("whatsapp")), state: v("state"), city: v("city"),
+      website: v("website"), handle: normHandle(v("handle")), whatsapp: waDigits(v("whatsapp")),
+      country: country.value, state: india ? v("state") : v("region"), city: v("city"),
       niches: $$("input[name=niches]:checked", form).map((x) => x.value),
       rate_band: ($("input[name=rate_band]:checked", form) || {}).value || "",
-      date_of_birth: v("date_of_birth"), consent: f.consent.checked, consent_version: CONSENT_VERSION,
+      date_of_birth: dobValue(), consent: f.consent.checked, consent_version: CONSENT_VERSION,
     };
     if (ig.state !== "found") { p.name = v("name"); p.ig_followers = parseCount(v("ig_followers")); }
     if (photoPath) p.photo_path = photoPath;
@@ -351,7 +405,7 @@
       const field = fieldOf(sel);
       if (err.hint === "handle" && /couldn't find/.test(err.message)) { ig.state = "not_found"; igSay("is-warn", NOT_FOUND(ig.handle)); syncManual(); }
       if (err.hint === "handle" && /already/.test(err.message)) ig.state = "taken";
-      if (err.hint === "photo") { photoField.hidden = false; }
+      if (err.hint === "photo") photoField.hidden = false;
       setErr(field, true, err.message);
       say(statusEl, err.message);
       ($("input,select,textarea", field) || field).focus();
@@ -359,9 +413,28 @@
       say(statusEl, err.message); // e.g. rate limit or an expired page: the server's own wording is the clearest
     } else {
       say(statusEl, navigator.onLine === false
-        ? "You seem to be offline. Your answers are saved; press the button again when you're back online."
+        ? "You seem to be offline. Your answers are still here; press the button again when you're back online."
         : `Something went wrong on our side. Please try again in a minute${email ? " or email " + email : ""}.`);
     }
+  };
+  // The lookup can be cleaned up while a tab stays open for many hours: the server then asks for a typed
+  // name. If the page was showing "Is this you?", look the handle up again and retry once, quietly.
+  async function joinOnce(photoPath) {
+    try { return await rpc("join_creator", { p: payload(photoPath) }); }
+    catch (err) {
+      if (ig.state !== "found" || !["name", "ig_followers"].includes(err.hint)) throw err;
+      core.log("form.submit.retry", { hint: err.hint, variant: VARIANT });
+      await lookupHandle();
+      if (ig.state !== "found") throw err;   // Instagram didn't answer this time: the manual boxes are now shown
+      return rpc("join_creator", { p: payload(photoPath) });
+    }
+  }
+  // Save the Instagram picture into our storage right away. If this fails, the hourly job does it.
+  const savePicture = (id) => {
+    const t = Date.now();
+    igCall({ action: "picture", id }, { keepalive: true })
+      .then((r) => r.json()).then((j) => core.log("ig.picture.result", { status: (j && j.status) || "error", ms: Date.now() - t, variant: VARIANT }))
+      .catch(() => core.log("ig.picture.result", { status: "network", variant: VARIANT }));
   };
 
   form.addEventListener("submit", async (e) => {
@@ -372,32 +445,40 @@
     try {
       if (pending.size) { say(status, "Getting your photo ready…"); await settle(); }
       // make sure the handle has been looked up before deciding what's required
-      if (normHandle(form.handle.value) !== ig.handle || !ig.state) { say(status, "Checking your Instagram…"); await lookupHandle(); }
+      if (normHandle(form.handle.value) && (normHandle(form.handle.value) !== ig.handle || !ig.state)) { say(status, "Checking your Instagram…"); await lookupHandle(); }
       say(status, "");
       if (!validate()) return;
-      if (!READY) { say(status, `Registration isn't connected yet. Your answers are saved on this device.`); return; }
+      if (!READY) { say(status, "Registration isn't connected yet. Please try again later."); return; }
       core.log("form.submit.start", { variant: VARIANT, status: ig.state });
       let photoPath = null;
       if (visible(photoIn) && photoBlob) { say(status, "Uploading your photo…"); photoPath = await upload(photoBlob); }
       say(status, "Saving…");
-      joined = await rpc("join_creator", { p: payload(photoPath) });
+      joined = await joinOnce(photoPath);
       finished = true;
+      if (joined && joined.picture_pending) savePicture(joined.id);
       try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
       core.log("form.submit.ok", { ms: Date.now() - t0, variant: VARIANT, status: ig.state });
-      core.log("form.step.view", { step: 2, variant: VARIANT });
+      core.log("form.step.view", { step: 3, variant: VARIANT });
       core.flush();
       form.hidden = true;
       const done = $("#joinDone"); done.hidden = false; done.focus();
       done.scrollIntoView({ block: "start" });
+      paintStrength();
     } catch (err) {
       showServerError(err, status, 1);
     } finally { busy = false; next.disabled = false; }
   });
 
-  /* ---------- stage 2: "Stand out to brands" ---------- */
+  /* ---------- after Join: "Stand out to brands" ---------- */
   const more = $("#moreForm"), moreStatus = $("#moreStatus"), moreSave = $("#moreSave");
   const RATE_KEYS = ["reel", "story", "post", "collab", "yt_short", "yt_long"];
   let insBlobs = [], ytInsBlobs = [];
+  const langInputs = () => $$("input[name=langs]", more);
+  const otherLangs = () => more.elements.lang_other.value.split(/[,;/]/).map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 5);
+  const syncLangs = limit(langInputs, MAX_LANGS, $("#langCount"), "Pick all that apply");
+  more.addEventListener("change", (e) => { if (e.target.name === "langs") syncLangs(); });
+  more.addEventListener("input", clearOnEdit);
+
   const shots = (input, max, countEl, set) => input.addEventListener("change", track(async () => {
     const out = [];
     for (const f of [...input.files].slice(0, max)) { try { out.push((await shrink(f, 2000)).blob); } catch { /* skip unreadable */ } }
@@ -409,12 +490,36 @@
   const syncBrands = () => { $("#brandsField").hidden = more.elements.worked_with_brands.value === "false"; };
   more.addEventListener("change", syncBrands); syncBrands();
 
+  // Profile strength: what brands look for, in the order they look. Updates as the creator fills it in.
+  let saved = {};
+  const has = {
+    rates: () => RATE_KEYS.some((k) => parseCount(more.elements[`rate_${k}`].value) > 0) || !!saved.rates,
+    langs: () => langInputs().some((x) => x.checked) || otherLangs().length > 0 || !!saved.langs,
+    email: () => !!more.elements.email.value.trim() || !!saved.email,
+    more: () => ["yt_link", "portfolio_link", "style", "audience_in"].some((n) => more.elements[n].value.trim()) || insBlobs.length > 0 || !!saved.more,
+  };
+  const paintStrength = () => {
+    const pts = 40 + (has.rates() ? 25 : 0) + (has.langs() ? 15 : 0) + (has.email() ? 5 : 0) + (has.more() ? 15 : 0);
+    $("#strengthBar").style.width = pts + "%";
+    $(".join__bar").setAttribute("aria-valuenow", pts);
+    $("#strengthLabel").textContent = pts >= 90 ? "Strong" : pts >= 65 ? "Good" : "Basic";
+    $("#strengthTip").textContent = !has.rates() ? "Add your exact rates: brands filter by budget first."
+      : !has.langs() ? "Add the languages you create in."
+      : !has.more() ? "A portfolio link or a few lines on your style helps brands pick you."
+      : "Looking good. Save to keep it.";
+  };
+  more.addEventListener("input", paintStrength);
+  more.addEventListener("change", paintStrength);
+
   // only what the creator filled in is sent, so blank boxes never wipe anything
   const morePayload = () => {
-    const f = more.elements, v = (n) => f[n].value.trim(), on = (n) => $$(`input[name=${n}]:checked`, more).map((x) => x.value);
+    const f = more.elements, v = (n) => f[n].value.trim();
+    const on = (n) => $$(`input[name=${n}]:checked`, more).map((x) => x.value);
     const p = {};
     if (v("email")) p.email = v("email");
-    ["langs", "platforms", "roles", "collabs"].forEach((n) => { if (on(n).length) p[n] = on(n); });
+    const langs = [...new Set([...on("langs"), ...otherLangs()])].slice(0, MAX_LANGS);
+    if (langs.length) p.langs = langs;
+    ["platforms", "roles", "collabs"].forEach((n) => { if (on(n).length) p[n] = on(n); });
     const rates = {};
     RATE_KEYS.forEach((k) => { const n = parseCount(v(`rate_${k}`)); if (n > 0) rates[k] = String(n); });
     if (Object.keys(rates).length) p.rates = rates;
@@ -427,8 +532,8 @@
   const validateMore = () => {
     const f = more.elements, v = (n) => f[n].value.trim();
     const rules = [
-      ["#emailField", !v("email") || /^[a-z0-9][^@\s]*@[^@\s]+\.[^@\s]+$/i.test(v("email"))],
       ["#ratesField", RATE_KEYS.every((k) => !isNaN(parseCount(v(`rate_${k}`))))],
+      ["#emailField", !v("email") || /^[a-z0-9][^@\s]*@[^@\s]+\.[^@\s]+$/i.test(v("email"))],
       ["#ytLinkField", isUrl(v("yt_link"))],
       ["#ytSubsField", !isNaN(parseCount(v("yt_subscribers")))],
       ["#portField", isUrl(v("portfolio_link"))],
@@ -436,7 +541,10 @@
     ];
     let first = null;
     rules.forEach(([sel, ok]) => { setErr($(sel), !ok); if (!ok && !first) first = $(sel); });
-    if (first) ($("input", first) || first).focus();
+    if (first) {
+      const fold = first.closest("details"); if (fold) fold.open = true;
+      ($("input", first) || first).focus();
+    }
     return !first;
   };
   more.addEventListener("submit", async (e) => {
@@ -453,9 +561,12 @@
       if (!Object.keys(p).length) { say(moreStatus, "Add something first, or just close this page: you're already registered."); return; }
       say(moreStatus, "Saving…");
       const n = await rpc("add_creator_details", { p_id: joined.id, p_token: joined.token, p });
+      saved = { rates: saved.rates || !!p.rates, langs: saved.langs || !!p.langs, email: saved.email || !!p.email,
+        more: saved.more || !!(p.yt_link || p.portfolio_link || p.style || p.audience_in || p.insights_paths) };
       insBlobs = []; ytInsBlobs = []; $("#m-ins").value = ""; $("#m-ytins").value = ""; $("#insCount").textContent = ""; $("#ytInsCount").textContent = "";
       core.log("form.details.ok", { count: n, variant: VARIANT });
-      say(moreStatus, "Saved ✓ Your profile now has more for brands to see. You can add more or close this page.");
+      paintStrength();
+      say(moreStatus, "Saved ✓ You can add more, or close this page.");
     } catch (err) {
       showServerError(err, moreStatus, 2);
     } finally { busy = false; moreSave.disabled = false; }
