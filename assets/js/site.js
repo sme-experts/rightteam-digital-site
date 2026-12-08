@@ -189,11 +189,15 @@
 
   /* header state on scroll */
   const hdr = $("#siteHeader");
+  // Find a Creator keeps the navbar on screen above its sticky filter bar (issue #5).
+  const keepNav = document.body.dataset.page === "creators";
   let lastY = 0;
   const onScroll = (y) => {
     hdr.classList.toggle("is-scrolled", y > 40);
-    hdr.classList.toggle("is-hidden", y > 500 && y > lastY + 4 && !svcMenu.classList.contains("is-open"));
-    if (y < lastY - 4) hdr.classList.remove("is-hidden");
+    // Hide on a real scroll down, show on a scroll up or near the top. Small moves change nothing:
+    // a smooth-scroll throw slows to under 4 px a frame at its end, and that used to bring the navbar back.
+    if (y <= 500 || y < lastY - 4) hdr.classList.remove("is-hidden");
+    else if (!keepNav && y > lastY + 4 && !svcMenu.classList.contains("is-open")) hdr.classList.add("is-hidden");
     lastY = y;
   };
 
