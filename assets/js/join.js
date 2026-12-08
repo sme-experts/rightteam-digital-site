@@ -13,7 +13,7 @@
    Supabase (see supabase/migrations/20261209000000_join_end.sql):
      POST /rest/v1/rpc/handle_available, /rpc/join_creator, /rpc/add_creator_details
      POST /functions/v1/instagram  { action: "check" | "picture" }
-     POST /storage/v1/object/creator-uploads/pending/<uuid>.jpg   (photo / screenshots)
+     POST /storage/v1/object/creator-uploads/pending/<uuid>.jpg   (photo)
    Events go through assets/js/rt-core.js: field names and outcomes only, never answers. */
 (() => {
   const form = document.getElementById("joinForm");
@@ -81,6 +81,8 @@
       "United Arab Emirates": 971, "United Kingdom": 44, "United States": 1, "Uruguay": 598, "Uzbekistan": 998, "Vanuatu": 678,
       "Vatican City": 39, "Venezuela": 58, "Vietnam": 84, "Yemen": 967, "Zambia": 260, "Zimbabwe": 263 },
     dial_top: ["India", "United Arab Emirates", "United Kingdom", "United States"],   // most creators: no scrolling needed
+    // digits after the country code: [fewest, most], never more than 10 (team rule; same table on the server)
+    walen: {"1": [10, 10], "7": [10, 10], "20": [10, 10], "27": [9, 9], "30": [10, 10], "31": [9, 9], "32": [9, 9], "33": [9, 9], "34": [9, 9], "36": [9, 9], "39": [9, 10], "40": [9, 9], "41": [9, 9], "43": [10, 10], "44": [10, 10], "45": [8, 8], "46": [7, 9], "47": [8, 8], "48": [9, 9], "49": [10, 10], "51": [9, 9], "52": [10, 10], "53": [8, 8], "54": [10, 10], "55": [10, 10], "56": [9, 9], "57": [10, 10], "58": [10, 10], "60": [9, 10], "61": [9, 9], "62": [9, 10], "63": [10, 10], "64": [8, 10], "65": [8, 8], "66": [9, 9], "81": [10, 10], "82": [9, 10], "84": [9, 9], "86": [10, 10], "90": [10, 10], "91": [10, 10], "92": [10, 10], "93": [9, 9], "94": [9, 9], "95": [8, 10], "98": [10, 10], "211": [9, 9], "212": [9, 9], "213": [9, 9], "216": [8, 8], "218": [9, 9], "220": [7, 7], "221": [9, 9], "222": [8, 8], "223": [8, 8], "224": [9, 9], "225": [10, 10], "226": [8, 8], "227": [8, 8], "228": [8, 8], "229": [8, 10], "230": [8, 8], "231": [7, 9], "232": [8, 8], "233": [9, 9], "234": [10, 10], "235": [8, 8], "236": [8, 8], "237": [9, 9], "238": [7, 7], "239": [7, 7], "240": [9, 9], "241": [7, 8], "242": [9, 9], "243": [9, 9], "244": [9, 9], "245": [9, 9], "248": [7, 7], "249": [9, 9], "250": [9, 9], "251": [9, 9], "252": [7, 9], "253": [8, 8], "254": [9, 9], "255": [9, 9], "256": [9, 9], "257": [8, 8], "258": [9, 9], "260": [9, 9], "261": [9, 9], "263": [9, 9], "264": [9, 9], "265": [9, 9], "266": [8, 8], "267": [8, 8], "268": [8, 8], "269": [7, 7], "291": [7, 7], "351": [9, 9], "352": [9, 9], "353": [9, 9], "354": [7, 7], "355": [9, 9], "356": [8, 8], "357": [8, 8], "358": [9, 10], "359": [8, 9], "370": [8, 8], "371": [8, 8], "372": [7, 8], "373": [8, 8], "374": [8, 8], "375": [9, 9], "376": [6, 6], "377": [8, 9], "378": [8, 10], "380": [9, 9], "381": [8, 9], "382": [8, 8], "385": [8, 9], "386": [8, 8], "387": [8, 9], "389": [8, 8], "420": [9, 9], "421": [9, 9], "423": [7, 9], "501": [7, 7], "502": [8, 8], "503": [8, 8], "504": [8, 8], "505": [8, 8], "506": [8, 8], "507": [8, 8], "509": [8, 8], "591": [8, 8], "592": [7, 7], "593": [9, 9], "595": [9, 9], "597": [7, 7], "598": [8, 8], "670": [8, 8], "673": [7, 7], "674": [7, 7], "675": [8, 8], "676": [7, 7], "677": [7, 7], "678": [7, 7], "679": [7, 7], "680": [7, 7], "685": [7, 7], "686": [8, 8], "688": [6, 7], "691": [7, 7], "692": [7, 7], "850": [8, 10], "852": [8, 8], "853": [8, 8], "855": [8, 9], "856": [10, 10], "880": [10, 10], "886": [9, 9], "960": [7, 7], "961": [7, 8], "962": [9, 9], "963": [9, 9], "964": [10, 10], "965": [8, 8], "966": [9, 9], "967": [9, 9], "968": [8, 8], "970": [9, 9], "971": [9, 9], "972": [9, 9], "973": [8, 8], "974": [8, 8], "975": [8, 8], "976": [8, 8], "977": [10, 10], "992": [9, 9], "993": [8, 8], "994": [9, 9], "995": [9, 9], "996": [9, 9], "998": [9, 9]},
     states: ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
       "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
       "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
@@ -99,7 +101,9 @@
   const HINT_FIELD = { handle: "#handleField", name: "#nameField", ig_followers: "#igFollowersField", photo: "#photoField",
     whatsapp: "#waField", country: "#countryField", state: "#stateField", city: "#cityField", niches: "[data-required=niches]",
     rates: "[data-required=rates]", date_of_birth: "#dobField", consent: "[data-required=consent]",
-    email: "#emailField", yt_subscribers: "#ytSubsField", insights: "#m-ins" };
+    email: "#emailField", yt_subscribers: "#ytSubsField", region: "#regionField",
+    langs: "#langsField", gender: "#m-gender", brands: "#brandsField", style: "#m-style", audience_in: "#m-aud",
+    yt_link: "#ytLinkField", portfolio_link: "#portField", other_link: "#otherField" };
 
   /* ---------- build chips, radios, selects ---------- */
   $$("[data-chips]").forEach((box) => {
@@ -121,7 +125,13 @@
   const ccOpt = (n) => `<option value="${OPT.dial[n]}">${n} +${OPT.dial[n]}</option>`;
   cc.innerHTML = `<optgroup label="Most used">${OPT.dial_top.map(ccOpt).join("")}</optgroup>`
     + `<optgroup label="All countries">${Object.keys(OPT.dial).filter((n) => n !== "India").sort((a, b) => a.localeCompare(b)).map(ccOpt).join("")}</optgroup>`;
-  const syncCc = () => { ccShow.textContent = `+${cc.value}`; };
+  const LEAD0 = ["225", "229"];   // Côte d'Ivoire and Benin numbers really start with 0
+  const waLen = () => OPT.walen[cc.value] || [10, 10];
+  const syncCc = () => {
+    ccShow.textContent = `+${cc.value}`;
+    const [lo, hi] = waLen();
+    form.whatsapp.placeholder = cc.value === "91" ? "98765 43210" : `${lo === hi ? hi : `${lo} to ${hi}`} digits`;
+  };
   cc.addEventListener("change", syncCc); syncCc();
   // a limit across one or more chip groups: greys out the rest and says how many are picked
   const limit = (inputs, max, countEl, word) => {
@@ -166,16 +176,16 @@
     if (m) s = /^(p|reel|reels|tv|explore|accounts)$/i.test(m[1]) ? "" : m[1];
     return s.replace(/^@+/, "").replace(/[/?#].*$/, "").toLowerCase();
   };
-  // The number box takes the number without the country code (that comes from the dropdown).
-  // A "+" means the code was typed in too: that's an error, not something we fix quietly.
-  const waDigits = (v) => String(v || "").replace(/[\s().-]/g, "");
+  // The number box takes only the digits after the country code (the code comes from the dropdown),
+  // as many as that country uses and never more than 10.
+  const waDigits = (v) => String(v || "").replace(/\D/g, "");
   const waFull = () => `+${cc.value}${waDigits(form.whatsapp.value)}`;
   const waMsg = () => {
-    const v = waDigits(form.whatsapp.value);
+    const v = waDigits(form.whatsapp.value), [lo, hi] = waLen(), want = lo === hi ? `${hi}` : `${lo} to ${hi}`;
     if (!v) return "Enter your WhatsApp number.";
-    if (v.includes("+")) return `Leave out the "+" and the country code. Pick the code on the left, then type the rest of the number.`;
-    if (!/^\d+$/.test(v)) return "Use only numbers, e.g. 98765 43210.";
-    if (!/^\+\d{10,15}$/.test(waFull())) return "Check the number: it looks too short or too long.";
+    if (v.length > hi) return `That's ${v.length} digits. Leave out the country code: pick it on the left, then type the ${want}-digit number.`;
+    if (v.length < lo) return cc.value === "91" ? "Enter all 10 digits of your number." : `Numbers for +${cc.value} have ${want} digits.`;
+    if (v[0] === "0" && !LEAD0.includes(cc.value)) return "Leave out the 0 at the start.";
     return "";
   };
   const escT = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -203,6 +213,51 @@
     });
   };
   const visible = (el) => !el.closest("[hidden]");
+
+  /* ---------- every box takes only the characters it needs (the server checks the same rules) ---------- */
+  const LETTERS = "A-Za-zÀ-ÖØ-öø-ÿĀ-ſ";   // English letters and accented ones (é, ô, ã)
+  const NOT_ALLOWED = {
+    digits: /[^0-9]/g,
+    name:   new RegExp(`[^${LETTERS} .'-]`, "g"),             // names, cities, regions
+    places: new RegExp(`[^${LETTERS} .',-]`, "g"),            // lists of cities or languages
+    text:   new RegExp(`[^${LETTERS}0-9 ,.!\n]`, "g"),       // content style, brands
+    count:  /[^0-9.kKlLmM]/g,                                 // 12500, 12.5K, 1.2L
+    rate:   /[^0-9.kKlL]/g,                                   // 5000, 5K, 1.5L
+    email:  /[^A-Za-z0-9._%+@-]/g,
+    url:    /[^A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]/g,          // no spaces, quotes or < >
+  };
+  const keepCaret = (el, before, after) => {
+    if (before === after) return;
+    const pos = Math.max(0, (el.selectionStart ?? after.length) - (before.length - after.length));
+    el.value = after;
+    try { el.setSelectionRange(pos, pos); } catch { /* not a text box */ }
+  };
+  document.addEventListener("input", (e) => {
+    const el = e.target, kind = el.dataset && el.dataset.allow;
+    if (!kind || !NOT_ALLOWED[kind]) return;
+    keepCaret(el, el.value, el.value.replace(NOT_ALLOWED[kind], "").replace(/^ +/, "").replace(/ {2,}/g, " "));
+  }, true);
+
+  // WhatsApp: digits only, no 0 at the start, and typing stops at the country's length.
+  // A pasted number that's too long stays as it is with a message, so it's never silently cut into a wrong number.
+  form.whatsapp.addEventListener("input", (e) => {
+    const el = form.whatsapp, before = el.value, [, hi] = waLen();
+    let v = waDigits(before);
+    if (!LEAD0.includes(cc.value)) v = v.replace(/^0+/, "");
+    // Only one digit typed on the keyboard is dropped. Anything inserted in one go (paste, autofill,
+    // a phone keyboard's clipboard chip, dictation) stays whole, so it's never cut into a wrong number.
+    if (v.length > hi && /^\d$/.test(e.data || "")) v = v.slice(0, hi);
+    keepCaret(el, before, v);
+    if (v.length > hi) setTimeout(() => setErr($("#waField"), true, waMsg()));   // after the form clears old errors
+  });
+  cc.addEventListener("change", () => { if (form.whatsapp.value && waMsg()) setErr($("#waField"), true, waMsg()); });
+
+  // Instagram handle: a pasted profile link becomes the handle; otherwise only a-z, 0-9, "." and "_".
+  form.handle.addEventListener("input", () => {
+    const el = form.handle, v = el.value;
+    if (/instagram\.com|instagr\.am|\//i.test(v)) { const h = normHandle(v); keepCaret(el, v, h ? "@" + h : ""); return; }
+    keepCaret(el, v, ("@".repeat(/^\s*@/.test(v) ? 1 : 0) + v.replace(/[^A-Za-z0-9._]/g, "")).toLowerCase().slice(0, 31));
+  });
 
   /* ---------- date of birth: three boxes ---------- */
   const dob = { d: $("#j-dob-d"), m: $("#j-dob-m"), y: $("#j-dob-y") };
@@ -547,6 +602,7 @@
       if (err.hint === "handle" && /couldn't find/.test(err.message)) { ig.state = "not_found"; igSay("is-warn", NOT_FOUND(ig.handle)); syncManual(); }
       if (err.hint === "handle" && /already/.test(err.message)) ig.state = "taken";
       if (err.hint === "photo") photoField.hidden = false;
+      const fold = field.closest("details"); if (fold) fold.open = true;
       setErr(field, true, err.message);
       say(statusEl, err.message, "error");
       focusField(field);
@@ -619,21 +675,12 @@
   /* ---------- after Join: "Stand out to brands" ---------- */
   const more = $("#moreForm"), moreStatus = $("#moreStatus"), moreSave = $("#moreSave");
   const RATE_KEYS = ["reel", "story", "post", "collab", "yt_short", "yt_long"];
-  let insBlobs = [], ytInsBlobs = [];
   const langInputs = () => $$("input[name=langs]", more);
   const otherLangs = () => more.elements.lang_other.value.split(/[,;/]/).map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 5);
   const syncLangs = limit(langInputs, MAX_LANGS, $("#langCount"), "Pick all that apply");
   more.addEventListener("change", (e) => { if (e.target.name === "langs") syncLangs(); });
   more.addEventListener("input", clearOnEdit);
 
-  const shots = (input, max, countEl, set) => input.addEventListener("change", track(async () => {
-    const out = [];
-    for (const f of [...input.files].slice(0, max)) { try { out.push((await shrink(f, 2000)).blob); } catch { /* skip unreadable */ } }
-    set(out);
-    countEl.textContent = out.length ? `${out.length} screenshot${out.length > 1 ? "s" : ""} ready${input.files.length > max ? ` (first ${max} kept)` : ""}` : "";
-  }));
-  shots($("#m-ins"), 3, $("#insCount"), (b) => { insBlobs = b; });
-  shots($("#m-ytins"), 2, $("#ytInsCount"), (b) => { ytInsBlobs = b; });
   const syncBrands = () => { $("#brandsField").hidden = more.elements.worked_with_brands.value === "false"; };
   more.addEventListener("change", syncBrands); syncBrands();
 
@@ -643,7 +690,7 @@
     rates: () => RATE_KEYS.some((k) => parseCount(more.elements[`rate_${k}`].value) > 0) || !!saved.rates,
     langs: () => langInputs().some((x) => x.checked) || otherLangs().length > 0 || !!saved.langs,
     email: () => !!more.elements.email.value.trim() || !!saved.email,
-    more: () => ["yt_link", "portfolio_link", "style", "audience_in"].some((n) => more.elements[n].value.trim()) || insBlobs.length > 0 || !!saved.more,
+    more: () => ["yt_link", "portfolio_link", "style", "audience_in"].some((n) => more.elements[n].value.trim()) || !!saved.more,
   };
   const paintStrength = () => {
     const pts = 40 + (has.rates() ? 25 : 0) + (has.langs() ? 15 : 0) + (has.email() ? 5 : 0) + (has.more() ? 15 : 0);
@@ -712,16 +759,15 @@
     if (!validateMore()) return;
     busy = true; busyBtn(moreSave, $("#moreSaveLabel"), true, "Saving…");
     try {
-      if (pending.size) { say(moreStatus, "Getting your screenshots ready…", "busy"); await settle(); }
+      // No insight screenshots any more: audience proof is asked for on WhatsApp when a brand pitch needs it,
+      // and Instagram Login will read it from Instagram later (20261211000000_quality_v2.sql).
       const p = morePayload();
-      if (insBlobs.length) { say(moreStatus, "Uploading screenshots…", "busy"); p.insights_paths = []; for (const b of insBlobs) p.insights_paths.push(await upload(b, "insights")); }
-      if (ytInsBlobs.length) { p.yt_insights_paths = []; for (const b of ytInsBlobs) p.yt_insights_paths.push(await upload(b, "insights")); }
       if (!Object.keys(p).length) { say(moreStatus, "Add something first, or just close this page: you're already registered.", "busy"); return; }
       say(moreStatus, "Saving…", "busy");
       const n = await rpc("add_creator_details", { p_id: joined.id, p_token: joined.token, p });
       saved = { rates: saved.rates || !!p.rates, langs: saved.langs || !!p.langs, email: saved.email || !!p.email,
-        more: saved.more || !!(p.yt_link || p.portfolio_link || p.style || p.audience_in || p.insights_paths) };
-      insBlobs = []; ytInsBlobs = []; $("#m-ins").value = ""; $("#m-ytins").value = ""; $("#insCount").textContent = ""; $("#ytInsCount").textContent = "";
+        more: saved.more || !!(p.yt_link || p.portfolio_link || p.style || p.audience_in) };
+      $$(".field.has-error", more).forEach((f) => setErr(f, false));   // the server took it: old errors no longer apply
       core.log("form.details.ok", { count: n, variant: VARIANT });
       paintStrength();
       say(moreStatus, "Saved ✓ You can add more, or close this page.");

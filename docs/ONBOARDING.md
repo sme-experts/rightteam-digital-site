@@ -124,6 +124,34 @@ The questions come in **3 steps** with a "Step 2 of 3" bar: **Contact** (WhatsAp
 
 If a creator leaves the tab open long enough for their lookup to be deleted, the server asks for a typed name; the form then looks the handle up again and retries once, without showing an error.
 
+## Input rules (December 2026)
+
+Every box on `/join` takes only the characters it needs. The form removes anything else as it's typed, and the server refuses it too, so a hand-made request can't get past.
+
+1. Run `supabase/migrations/20261210000000_input_rules.sql` in the SQL Editor (after `20261209000000_join_end.sql`; it stops with "Nothing was changed" otherwise). Running it twice is safe.
+2. Run `supabase/migrations/20261211000000_quality_v2.sql` too ([why](#insight-screenshots-removed-december-2026)).
+3. Then push the site (`join.js` v16). Pages already open on the old version keep working: only answers that break the rules are refused, with a message on the box.
+
+| Box | Allowed |
+|---|---|
+| WhatsApp | the country code from the list + that country's digits (India 10, UAE 9, Singapore 8, never more than 10); no 0 at the start except Côte d'Ivoire and Benin. A pasted number that's too long is kept with a message, never cut |
+| Name, city, state/region | English letters, accented letters (é, ô, ã), spaces and `. ' -` |
+| Audience cities, other languages | the same, plus commas |
+| Brands, content style | letters, digits, spaces and only `, . !` |
+| Country, niches, platforms, roles, collaborations, gender | only the form's own lists |
+| Email | letters, digits and `. _ % + -` around one `@` |
+| Links | must start with `http://` or `https://`; no spaces, quotes or `< >` |
+
+Numbers with more than 10 digits after the code (China, Brazil, Argentina 11) can't register: that's the team's 10-digit cap. To change a country's length, edit the `wa_codes` row in the Table Editor and `OPT.walen` in `assets/js/join.js` together.
+
+## Insight screenshots removed (December 2026)
+
+The details form no longer asks for Instagram insights or YouTube Studio screenshots. The Instagram lookup only sees public numbers (followers, likes and comments, posts per week). Reach and audience age or cities are private to the creator, and screenshots of them were easy to edit and went out of date quickly.
+
+- **When a brand pitch needs audience proof**, ask the creator on WhatsApp for a fresh screenshot. Their typed "where most of your audience lives" answer gives a rough idea before that.
+- **Later**, Instagram Login (the ownership check) can read audience cities, age and gender straight from Instagram, for accounts with 100+ followers.
+- `20261211000000_quality_v2.sql` drops the screenshot check from the quality score and scales the rest to 100 (see below). Screenshots sent before stay in storage and still show in `/admin`. A page still open on the old form can still send them, so nobody gets an error.
+
 ## Feature flags, logs and form health
 
 Run `supabase/migrations/20261205000000_observability.sql` once (after `20261204000000_security_fixes.sql`). The website and the mobile app read the same flags and write to the same log. The plan behind it is in `docs/PLATFORM_PLAN.md`.
@@ -151,7 +179,7 @@ update public.app_versions set min_supported = '1.4', latest = '1.6', message = 
 - the average quality score, and how often each quality band was approved
 - the latest errors
 
-Each creator also shows a **quality score** (0–100) with what's missing, from checks we can verify: found on Instagram (25), follower count matches Instagram (15), photo, bio, best posts, insight screenshots (10 each), niches, languages, city and state, links (5 each). If high scores aren't approved more often than low ones, change the weights in `_creator_quality()`.
+Each creator also shows a **quality score** (0–100) with what's missing, from checks we can verify: found on Instagram (25), follower count matches Instagram (15), photo, bio, best posts (10 each), niches, languages, city and state, links (5 each). Those add up to 90; the score is the points out of 90, scaled to 100 (72 points shows as 80). If high scores aren't approved more often than low ones, change the weights in `_creator_quality()`.
 
 **What the log holds.** Step numbers, field names, outcomes, timings and error messages, plus a random ID per visit and per device. Never names, handles, emails, phone numbers or anything the creator typed: the database drops unknown property names and anything that looks like an email or a phone number. Rows are deleted after 90 days. Each network can write 600 events per 10 minutes.
 
@@ -161,7 +189,7 @@ Sign in with the email and password from step 2, then the 6-digit code from your
 
 The tabs are **To review**, **Waiting for info**, **On the site**, **Paused** and **Rejected**, with a count on each. The review queue shows the oldest registration first. For each creator:
 
-1. **Check they're real.** Open their Instagram (and YouTube) from the buttons, and compare the follower counts they typed in. Their insight screenshots are underneath.
+1. **Check they're real.** Open their Instagram (and YouTube) from the buttons, and compare the follower counts they typed in. Creators who joined before December 2026 may have insight screenshots underneath; newer ones don't. Ask on WhatsApp when a brand needs audience proof.
 2. **Photo for the site.** Drag and zoom their uploaded photo so the face sits in the upper half, then press **Use this crop**. This saves a 600×660 portrait and a round 240×240 version. Without one, their card shows initials.
 3. **Profile shown to brands.** Fix spelling, city, niches or numbers, then press **Save profile**. Tick **Feature** to pin them to the top of Find a Creator.
 4. **Decide.** Type a short note if useful, then:

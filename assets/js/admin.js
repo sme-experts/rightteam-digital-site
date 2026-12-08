@@ -354,7 +354,7 @@
 
   /* ---------------- quality score + form health (migration 20261205000000_observability.sql) ---------------- */
   const CHECK = { ig_found: "found on Instagram", followers_match: "follower count matches Instagram", photo: "photo", bio: "bio of 60+ characters",
-    best_posts: "2+ best posts", insights: "insight screenshots", niches: "1-3 niches", langs: "languages", location: "city and state", links: "a portfolio or YouTube link" };
+    best_posts: "2+ best posts", niches: "1-3 niches", langs: "languages", location: "city and state", links: "a portfolio or YouTube link" };
   const qualityLine = (c) => {
     const q = quality[c.id]; if (!q) return "";
     const miss = Object.keys(CHECK).filter((k) => q.checks && q.checks[k] === false).map((k) => CHECK[k]);

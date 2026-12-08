@@ -63,15 +63,15 @@
           <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Pick your country code, then type your number</span>
             <div class="join__phone">
               <div class="join__cc"><span class="join__cc-show" id="ccShow" aria-hidden="true">+91</span><select id="j-cc" name="wa_cc" aria-label="Country code"></select></div>
-              <input id="j-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="98765 43210" required>
+              <input id="j-wa" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="98765 43210" required>
             </div>
             <span class="form-error" data-msg="Enter your WhatsApp number.">Enter your WhatsApp number.</span></div>
 
           <div class="field" id="countryField"><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
           <div class="field-row">
             <div class="field" id="stateField"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
-            <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" maxlength="60" autocomplete="address-level1"></div>
-            <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
+            <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" data-allow="name" maxlength="60" autocomplete="address-level1"></div>
+            <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" data-allow="name" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
           </div>
         </section>
 
@@ -83,9 +83,9 @@
 
           <fieldset class="field" id="dobField"><legend>Date of birth</legend><span class="hint">Brands need age for campaigns. Under 18? A parent must agree first.</span>
             <div class="join__dob">
-              <label>Day<input id="j-dob-d" name="dob_d" inputmode="numeric" autocomplete="bday-day" maxlength="2" placeholder="DD"></label>
-              <label>Month<input id="j-dob-m" name="dob_m" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="MM"></label>
-              <label class="join__dob-y">Year<input id="j-dob-y" name="dob_y" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="YYYY"></label>
+              <label>Day<input id="j-dob-d" data-allow="digits" name="dob_d" inputmode="numeric" autocomplete="bday-day" maxlength="2" placeholder="DD"></label>
+              <label>Month<input id="j-dob-m" data-allow="digits" name="dob_m" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="MM"></label>
+              <label class="join__dob-y">Year<input id="j-dob-y" data-allow="digits" name="dob_y" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="YYYY"></label>
             </div>
             <span class="form-error" data-msg="Enter your date of birth.">Enter your date of birth.</span>
           </fieldset>
@@ -105,8 +105,8 @@
 
           <!-- only when Instagram doesn't answer -->
           <div class="join__manual" id="igManual" hidden>
-            <div class="field" id="nameField"><label for="j-name">Your name</label><span class="hint">As brands should see it</span><input id="j-name" name="name" autocomplete="name" maxlength="80"><span class="form-error">Enter your name.</span></div>
-            <div class="field" id="igFollowersField"><label for="j-ig">Instagram followers</label><span class="hint">You can type 12500, 12.5K or 1.2L</span><input id="j-ig" name="ig_followers" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter your follower count.</span></div>
+            <div class="field" id="nameField"><label for="j-name">Your name</label><span class="hint">As brands should see it</span><input id="j-name" name="name" data-allow="name" autocomplete="name" maxlength="80"><span class="form-error">Enter your name.</span></div>
+            <div class="field" id="igFollowersField"><label for="j-ig">Instagram followers</label><span class="hint">You can type 12500, 12.5K or 1.2L</span><input id="j-ig" name="ig_followers" data-allow="count" maxlength="12" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter your follower count.</span></div>
           </div>
           <!-- only when Instagram doesn't answer, or the account has no profile picture -->
           <div class="field" data-required="photo" id="photoField" hidden>
@@ -157,12 +157,12 @@
             <h3 class="join-step__title">Stand out to brands <small>Optional · saves while this page is open</small></h3>
             <fieldset class="field" id="ratesField"><legend>Exact rates</legend><span class="hint">In ₹, or your currency. e.g. 5000 or 5K. Private to our team.</span>
               <div class="join__rates">
-                <label>Reel<input name="rate_reel" inputmode="numeric"></label>
-                <label>Story<input name="rate_story" inputmode="numeric"></label>
-                <label>Post<input name="rate_post" inputmode="numeric"></label>
-                <label>Collab post<input name="rate_collab" inputmode="numeric"></label>
-                <label>YouTube short<input name="rate_yt_short" inputmode="numeric"></label>
-                <label>YouTube video<input name="rate_yt_long" inputmode="numeric"></label>
+                <label>Reel<input name="rate_reel" data-allow="rate" maxlength="10" inputmode="numeric"></label>
+                <label>Story<input name="rate_story" data-allow="rate" maxlength="10" inputmode="numeric"></label>
+                <label>Post<input name="rate_post" data-allow="rate" maxlength="10" inputmode="numeric"></label>
+                <label>Collab post<input name="rate_collab" data-allow="rate" maxlength="10" inputmode="numeric"></label>
+                <label>YouTube short<input name="rate_yt_short" data-allow="rate" maxlength="10" inputmode="numeric"></label>
+                <label>YouTube video<input name="rate_yt_long" data-allow="rate" maxlength="10" inputmode="numeric"></label>
               </div>
               <span class="form-error">Enter rates as numbers, e.g. 5000 or 5K.</span>
             </fieldset>
@@ -170,16 +170,16 @@
               <div class="choice-grid" data-chips="langs_top"></div>
               <details class="join__fold"><summary>More languages</summary>
                 <div class="choice-grid" data-chips="langs_more"></div>
-                <label class="join__other">Other languages<input id="m-lang-other" name="lang_other" maxlength="120" placeholder="e.g. Garhwali, Swahili"></label>
+                <label class="join__other">Other languages<input id="m-lang-other" name="lang_other" data-allow="places" maxlength="120" placeholder="e.g. Garhwali, Swahili"></label>
               </details>
             </fieldset>
-            <div class="field" id="emailField"><label for="m-email">Email</label><input id="m-email" name="email" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
+            <div class="field" id="emailField"><label for="m-email">Email</label><input id="m-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
 
             <details class="join__fold join__fold--big"><summary>More details (optional)</summary>
               <div class="join__fold-body">
                 <div class="field-row">
-                  <div class="field" id="ytLinkField"><label for="m-ytlink">YouTube channel link</label><input id="m-ytlink" name="yt_link" type="url" inputmode="url" placeholder="https://youtube.com/@…"><span class="form-error">Paste the full link, starting with https://</span></div>
-                  <div class="field" id="ytSubsField"><label for="m-yt">YouTube subscribers</label><input id="m-yt" name="yt_subscribers" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter a number, e.g. 4500 or 4.5K.</span></div>
+                  <div class="field" id="ytLinkField"><label for="m-ytlink">YouTube channel link</label><input id="m-ytlink" name="yt_link" data-allow="url" maxlength="300" type="url" inputmode="url" placeholder="https://youtube.com/@…"><span class="form-error">Paste the full link, starting with https://</span></div>
+                  <div class="field" id="ytSubsField"><label for="m-yt">YouTube subscribers</label><input id="m-yt" name="yt_subscribers" data-allow="count" maxlength="12" inputmode="decimal" data-count><span class="join__num" aria-live="polite"></span><span class="form-error">Enter a number, e.g. 4500 or 4.5K.</span></div>
                 </div>
                 <fieldset class="field"><legend>Where else are you active?</legend><div class="choice-grid" data-chips="platforms"></div></fieldset>
                 <fieldset class="field"><legend>What do you make?</legend><div class="choice-grid" data-chips="roles"></div></fieldset>
@@ -190,16 +190,14 @@
                 </div>
                 <div class="field-row">
                   <div class="field"><label for="m-worked">Have you worked with brands before?</label><select id="m-worked" name="worked_with_brands"><option value="">Choose…</option><option value="true">Yes</option><option value="false">Not yet</option></select></div>
-                  <div class="field" id="brandsField"><label for="m-brands">Which brands?</label><input id="m-brands" name="brands" maxlength="300" placeholder="e.g. a local café, a skincare brand"></div>
+                  <div class="field" id="brandsField"><label for="m-brands">Which brands?</label><input id="m-brands" name="brands" data-allow="text" maxlength="300" placeholder="e.g. a local café, a skincare brand"></div>
                 </div>
-                <div class="field"><label for="m-aud">Cities a brand would reach through you</label><input id="m-aud" name="audience_in" maxlength="60" autocomplete="off" placeholder="City 1, City 2, City 3"></div>
-                <div class="field"><label for="m-style">Your content style in 2–3 lines</label><span class="hint">e.g. "Funny food reels shot on the street, fast cuts and honest reviews."</span><textarea id="m-style" name="style" maxlength="600" rows="3"></textarea></div>
+                <div class="field"><label for="m-aud">Cities a brand would reach through you</label><input id="m-aud" name="audience_in" data-allow="places" maxlength="60" autocomplete="off" placeholder="e.g. Surat, Vadodara, Ahmedabad"></div>
+                <div class="field"><label for="m-style">Your content style in 2–3 lines</label><span class="hint">e.g. "Funny food reels shot on the street, fast cuts and honest reviews."</span><textarea id="m-style" name="style" data-allow="text" maxlength="600" rows="3"></textarea></div>
                 <div class="field-row">
-                  <div class="field" id="portField"><label for="m-port">Portfolio link</label><span class="hint">Drive folder, website or highlights</span><input id="m-port" name="portfolio_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
-                  <div class="field" id="otherField"><label for="m-other">Other profile link</label><span class="hint">Facebook, X, Snapchat, podcast…</span><input id="m-other" name="other_link" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
+                  <div class="field" id="portField"><label for="m-port">Portfolio link</label><span class="hint">Drive folder, website or highlights</span><input id="m-port" name="portfolio_link" data-allow="url" maxlength="300" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
+                  <div class="field" id="otherField"><label for="m-other">Other profile link</label><span class="hint">Facebook, X, Snapchat, podcast…</span><input id="m-other" name="other_link" data-allow="url" maxlength="300" type="url" inputmode="url" placeholder="https://"><span class="form-error">Paste the full link, starting with https://</span></div>
                 </div>
-                <div class="field"><label for="m-ins">Instagram insights screenshots</label><span class="hint">Reach, audience age and top cities. Up to 3 images. Private to our team.</span><input id="m-ins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="insCount"></span></div>
-                <div class="field"><label for="m-ytins">YouTube Studio analytics screenshots</label><span class="hint">Views, watch time and audience. Up to 2 images. Private to our team.</span><input id="m-ytins" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="hint" id="ytInsCount"></span></div>
               </div>
             </details>
             <div class="form-status" id="moreStatus" role="status" aria-live="polite"></div>
@@ -218,6 +216,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=41"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=15"></script>
+<script src="assets/js/join.js?v=16"></script>
 </body>
 </html>
