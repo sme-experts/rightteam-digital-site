@@ -752,6 +752,13 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 .dir-chip:disabled { opacity: .4; cursor: not-allowed; }
 .dir-chip__n { font-size: 0.72rem; opacity: .6; font-variant-numeric: tabular-nums; }
 .dir-tools { display: flex; gap: 8px; flex: none; }
+/* Desktop: search + tools on the first line, every niche chip on its own wrapping line below (issue #4:
+   a hidden sideways-scrolling row can't be reached with a mouse). Phones keep the swipe row (max-width: 860px). */
+@media (min-width: 861px) {
+  .dir-bar { flex-wrap: wrap; }
+  .dir-tools { margin-left: auto; }
+  .dir-chips { order: 3; flex: 1 1 100%; flex-wrap: wrap; overflow: visible; }
+}
 .dir-more { cursor: pointer; }
 .dir-badge { min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 0.72rem; display: inline-grid; place-items: center; padding: 0 6px; }
 .dir-sort select { height: 40px; border-radius: var(--r-pill); border: 1px solid var(--line); background: #fff; padding: 0 14px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }

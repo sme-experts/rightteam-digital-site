@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=52">
+  <link rel="stylesheet" href="assets/css/site.css?v=53">
 </head>
 <body data-page="creators">
 <main id="main" class="frame">
@@ -120,7 +120,7 @@
     <h2 class="h-sm" id="filterTitle">Filters</h2>
     <button class="menu-btn filter-sheet__close" type="button" data-close-sheet aria-label="Close filters"><svg class="icon"><use href="#i-x"/></svg></button>
   </div>
-  <div class="filter-sheet__body" id="filterBody"></div>
+  <div class="filter-sheet__body" id="filterBody" data-lenis-prevent></div>
   <div class="filter-sheet__foot">
     <button class="btn btn--ghost" type="button" data-clear>Clear all</button>
     <button class="btn btn--ink" type="button" data-close-sheet id="applySheet">Show creators</button>
@@ -129,7 +129,7 @@
 
 <!-- Creator profile drawer -->
 <div class="sheet-overlay" id="drawerOverlay" hidden></div>
-<aside class="cr-drawer" id="crDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerName" hidden></aside>
+<aside class="cr-drawer" id="crDrawer" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="drawerName" hidden></aside>
 
 <!-- Shortlist tray -->
 <div class="cr-tray" id="crTray" hidden>
