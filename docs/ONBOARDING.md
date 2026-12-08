@@ -173,11 +173,15 @@ update public.feature_flags set enabled = true, rollout = 10 where key = 'join_i
 update public.app_versions set min_supported = '1.4', latest = '1.6', message = 'Please update the app', store_url = 'https://…' where platform = 'android';
 ```
 
-**Form health.** On `/admin`, press **Form health**. For the last 14 days it shows:
+**Form health.** On `/admin`, press **Form health**. It counts **only the join form that is live now** (from when it went live, at most 14 days back) and shows:
 - four checks with targets (registrations that go through, visitors who finish, Instagram lookups that work, page errors) and an overall score that passes at 0.7
-- how many visitors reached each step, which fields people get wrong, Instagram lookup results and failed submits
+- how many visitors reached each step (by name: Contact → Your content → Instagram → You're in), which fields people get wrong, Instagram lookup results and failed submits
 - the average quality score, and how often each quality band was approved
 - the latest errors
+
+Why only the current form: every form event carries the form's tag (`VARIANT` in `assets/js/join.js`, now `steps3`). Four forms were live between 4 and 7 December 2026 and their "Step 2" or "Step 3" meant different things, so adding them up gave a funnel that described none of them (`20261212000000_form_health_current.sql`). Registrations, quality and page errors carry no tag, so they are counted from the same date.
+
+**When you change the join form's steps:** give `VARIANT` in `join.js` a new name, then edit the four lines marked "current form" at the top of `20261212000000_form_health_current.sql` (tags, live since, label, step names) and run it again in the SQL Editor. Until you do, the new form's events don't show in Form health.
 
 Each creator also shows a **quality score** (0–100) with what's missing, from checks we can verify: found on Instagram (25), follower count matches Instagram (15), photo, bio, best posts (10 each), niches, languages, city and state, links (5 each). Those add up to 90; the score is the points out of 90, scaled to 100 (72 points shows as 80). If high scores aren't approved more often than low ones, change the weights in `_creator_quality()`.
 

@@ -26,7 +26,7 @@
   const READY = !!(API && KEY);
   const DRAFT = "rt-join-draft-v3";
   const CONSENT_VERSION = "2026-12b";
-  const VARIANT = "end";
+  const VARIANT = "steps3";     // form version on every event; Form health counts only the current one (20261212000000_form_health_current.sql)
   const MAX_LANGS = 20;            // the server keeps up to 20
   const core = window.RTCore || { flags: Promise.resolve({}), log() {}, flush() {} };
   const t0 = Date.now();

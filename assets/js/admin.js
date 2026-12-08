@@ -384,14 +384,16 @@
       return `<tr><td>${esc(label)}</td><td>${esc(e.value == null ? "—" : val(e.value))}</td><td class="rv-muted">${esc(thr(e.threshold))}</td><td>${st}</td></tr>`;
     }).join("");
     const kv = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: <b>${esc(String(v))}</b>`).join(" · ") || "none";
-    const funnel = (h.funnel || []).map((f) => `Step ${esc(String(f.step))}: <b>${esc(String(f.sessions))}</b>`).join(" → ");
+    // step names come from the current form (20261212000000_form_health_current.sql); older databases send numbers only
+    const funnel = (h.funnel || []).map((f) => `${esc(f.name || "Step " + f.step)}: <b>${esc(String(f.sessions))}</b>`).join(" → ");
+    const form = h.form ? `<p class="rv-muted">Only the current form counts: ${esc(h.form.label)}, live since ${esc(day(h.form.live_since))}. Older versions are left out. Counting from ${esc(day(h.since))} (at most 14 days back).</p>` : "";
     const fields = (h.field_errors || []).map((f) => `<li>${esc(f.field)} <b>${esc(String(f.count))}</b></li>`).join("");
     const bands = (h.approval_by_quality || []).map((b) => `<li>Quality ${esc(b.band)}: ${esc(String(b.approved))} approved of ${esc(String(b.reviewed))} reviewed</li>`).join("");
     const errs = (h.recent_errors || []).map((e) => `<li><span class="rv-muted">${esc(day(e.at))}</span> ${esc(e.name)} <code>${esc(JSON.stringify(e.props))}</code></li>`).join("");
     const mins = h.median_ms_to_submit ? Math.round(h.median_ms_to_submit / 6000) / 10 + " min" : "—";
     const score = h.eval_score == null ? "not enough data yet" : `${h.eval_score} ${h.eval_score >= 0.7 ? "(passing)" : "(below 0.7)"}`;
     $("#detail").innerHTML = `
-      <section class="rv-box"><h2>Form health, last 14 days</h2>
+      <section class="rv-box"><h2>Form health${h.form ? "" : ", last 14 days"}</h2>${form}
         <p>Score <b>${esc(score)}</b> · ${esc(String(h.sessions || 0))} visitors · ${esc(String(h.submitted || 0))} registrations · typical time to finish ${esc(mins)}</p>
         <table class="rv-evals"><thead><tr><th>Check</th><th>Now</th><th>Target</th><th></th></tr></thead><tbody>${ev}</tbody></table>
       </section>
