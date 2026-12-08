@@ -118,7 +118,9 @@ function init() {
   /* progress: scroll-scrubbed (static & complete for reduced motion) */
   let target = reduce ? 1 : 0, prog = target;
   if (!reduce && window.gsap && window.ScrollTrigger) {
-    ScrollTrigger.create({ trigger: stage, start: "top 78%", end: "bottom 45%", scrub: true, onUpdate: (s) => { target = s.progress; } });
+    // End while the whole map is on screen (issue #1): its centre at 60% of the screen keeps the top
+    // below the fixed navbar (~85 px) even on a 650 px-tall laptop, so the last arcs and labels land in view.
+    ScrollTrigger.create({ trigger: stage, start: "top 78%", end: "center 60%", scrub: true, onUpdate: (s) => { target = s.progress; } });
   }
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   if (!reduce && matchMedia("(hover: hover) and (pointer: fine)").matches) {
