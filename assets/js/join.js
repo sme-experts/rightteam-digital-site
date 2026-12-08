@@ -53,6 +53,34 @@
       "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago",
       "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States",
       "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"],
+    // WhatsApp country codes. Countries that share +1 (US, Canada, the Caribbean) type their 10-digit number with the area code.
+    dial: { "India": 91, "Afghanistan": 93, "Albania": 355, "Algeria": 213, "Andorra": 376, "Angola": 244, "Antigua and Barbuda": 1,
+      "Argentina": 54, "Armenia": 374, "Australia": 61, "Austria": 43, "Azerbaijan": 994, "Bahamas": 1, "Bahrain": 973, "Bangladesh": 880,
+      "Barbados": 1, "Belarus": 375, "Belgium": 32, "Belize": 501, "Benin": 229, "Bhutan": 975, "Bolivia": 591, "Bosnia and Herzegovina": 387,
+      "Botswana": 267, "Brazil": 55, "Brunei": 673, "Bulgaria": 359, "Burkina Faso": 226, "Burundi": 257, "Cambodia": 855, "Cameroon": 237,
+      "Canada": 1, "Cape Verde": 238, "Central African Republic": 236, "Chad": 235, "Chile": 56, "China": 86, "Colombia": 57, "Comoros": 269,
+      "Congo": 242, "Costa Rica": 506, "Côte d'Ivoire": 225, "Croatia": 385, "Cuba": 53, "Cyprus": 357, "Czechia": 420,
+      "Democratic Republic of the Congo": 243, "Denmark": 45, "Djibouti": 253, "Dominica": 1, "Dominican Republic": 1, "Ecuador": 593,
+      "Egypt": 20, "El Salvador": 503, "Equatorial Guinea": 240, "Eritrea": 291, "Estonia": 372, "Eswatini": 268, "Ethiopia": 251, "Fiji": 679,
+      "Finland": 358, "France": 33, "Gabon": 241, "Gambia": 220, "Georgia": 995, "Germany": 49, "Ghana": 233, "Greece": 30, "Grenada": 1,
+      "Guatemala": 502, "Guinea": 224, "Guinea-Bissau": 245, "Guyana": 592, "Haiti": 509, "Honduras": 504, "Hong Kong": 852, "Hungary": 36,
+      "Iceland": 354, "Indonesia": 62, "Iran": 98, "Iraq": 964, "Ireland": 353, "Israel": 972, "Italy": 39, "Jamaica": 1, "Japan": 81,
+      "Jordan": 962, "Kazakhstan": 7, "Kenya": 254, "Kiribati": 686, "Kuwait": 965, "Kyrgyzstan": 996, "Laos": 856, "Latvia": 371,
+      "Lebanon": 961, "Lesotho": 266, "Liberia": 231, "Libya": 218, "Liechtenstein": 423, "Lithuania": 370, "Luxembourg": 352, "Macao": 853,
+      "Madagascar": 261, "Malawi": 265, "Malaysia": 60, "Maldives": 960, "Mali": 223, "Malta": 356, "Marshall Islands": 692, "Mauritania": 222,
+      "Mauritius": 230, "Mexico": 52, "Micronesia": 691, "Moldova": 373, "Monaco": 377, "Mongolia": 976, "Montenegro": 382, "Morocco": 212,
+      "Mozambique": 258, "Myanmar": 95, "Namibia": 264, "Nauru": 674, "Nepal": 977, "Netherlands": 31, "New Zealand": 64, "Nicaragua": 505,
+      "Niger": 227, "Nigeria": 234, "North Korea": 850, "North Macedonia": 389, "Norway": 47, "Oman": 968, "Pakistan": 92, "Palau": 680,
+      "Palestine": 970, "Panama": 507, "Papua New Guinea": 675, "Paraguay": 595, "Peru": 51, "Philippines": 63, "Poland": 48, "Portugal": 351,
+      "Qatar": 974, "Romania": 40, "Russia": 7, "Rwanda": 250, "Saint Kitts and Nevis": 1, "Saint Lucia": 1, "Saint Vincent and the Grenadines": 1,
+      "Samoa": 685, "San Marino": 378, "São Tomé and Príncipe": 239, "Saudi Arabia": 966, "Senegal": 221, "Serbia": 381, "Seychelles": 248,
+      "Sierra Leone": 232, "Singapore": 65, "Slovakia": 421, "Slovenia": 386, "Solomon Islands": 677, "Somalia": 252, "South Africa": 27,
+      "South Korea": 82, "South Sudan": 211, "Spain": 34, "Sri Lanka": 94, "Sudan": 249, "Suriname": 597, "Sweden": 46, "Switzerland": 41,
+      "Syria": 963, "Taiwan": 886, "Tajikistan": 992, "Tanzania": 255, "Thailand": 66, "Timor-Leste": 670, "Togo": 228, "Tonga": 676,
+      "Trinidad and Tobago": 1, "Tunisia": 216, "Turkey": 90, "Turkmenistan": 993, "Tuvalu": 688, "Uganda": 256, "Ukraine": 380,
+      "United Arab Emirates": 971, "United Kingdom": 44, "United States": 1, "Uruguay": 598, "Uzbekistan": 998, "Vanuatu": 678,
+      "Vatican City": 39, "Venezuela": 58, "Vietnam": 84, "Yemen": 967, "Zambia": 260, "Zimbabwe": 263 },
+    dial_top: ["India", "United Arab Emirates", "United Kingdom", "United States"],   // most creators: no scrolling needed
     states: ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
       "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
       "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
@@ -87,6 +115,14 @@
     const key = sel.dataset.options;
     sel.innerHTML = (key === "countries" ? "" : `<option value="">Choose…</option>`) + OPT[key].map((v) => `<option>${v}</option>`).join("");
   });
+  // WhatsApp country code: the phone's own dropdown, India first. The box shows just "+91";
+  // the list shows "India +91". It is not linked to the Country question (a creator abroad may keep an Indian number).
+  const cc = $("#j-cc"), ccShow = $("#ccShow");
+  const ccOpt = (n) => `<option value="${OPT.dial[n]}">${n} +${OPT.dial[n]}</option>`;
+  cc.innerHTML = `<optgroup label="Most used">${OPT.dial_top.map(ccOpt).join("")}</optgroup>`
+    + `<optgroup label="All countries">${Object.keys(OPT.dial).filter((n) => n !== "India").sort((a, b) => a.localeCompare(b)).map(ccOpt).join("")}</optgroup>`;
+  const syncCc = () => { ccShow.textContent = `+${cc.value}`; };
+  cc.addEventListener("change", syncCc); syncCc();
   // a limit across one or more chip groups: greys out the rest and says how many are picked
   const limit = (inputs, max, countEl, word) => {
     const sync = () => {
@@ -130,17 +166,41 @@
     if (m) s = /^(p|reel|reels|tv|explore|accounts)$/i.test(m[1]) ? "" : m[1];
     return s.replace(/^@+/, "").replace(/[/?#].*$/, "").toLowerCase();
   };
+  // The number box takes the number without the country code (that comes from the dropdown).
+  // A "+" means the code was typed in too: that's an error, not something we fix quietly.
   const waDigits = (v) => String(v || "").replace(/[\s().-]/g, "");
-  const waOk = (v) => /^\+?\d{10,15}$/.test(waDigits(v));
+  const waFull = () => `+${cc.value}${waDigits(form.whatsapp.value)}`;
+  const waMsg = () => {
+    const v = waDigits(form.whatsapp.value);
+    if (!v) return "Enter your WhatsApp number.";
+    if (v.includes("+")) return `Leave out the "+" and the country code. Pick the code on the left, then type the rest of the number.`;
+    if (!/^\d+$/.test(v)) return "Use only numbers, e.g. 98765 43210.";
+    if (!/^\+\d{10,15}$/.test(waFull())) return "Check the number: it looks too short or too long.";
+    return "";
+  };
   const escT = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : String(n));
   const fieldOf = (sel) => { const el = $(sel); return el && (el.classList.contains("field") ? el : el.closest(".field")); };
+  // Every hint and error gets an id, so a screen reader reads them with the box (aria-describedby).
+  let uid = 0;
+  const idOf = (el) => el && (el.id || (el.id = `jf-${++uid}`));
   const setErr = (field, bad, msg) => {
     if (!field) return;
     field.classList.toggle("has-error", bad);
     const e = field.querySelector(".form-error");
     if (e && msg) e.textContent = msg; else if (e && e.dataset.msg) e.textContent = e.dataset.msg;
-    $$("input,textarea,select", field).forEach((x) => x.setAttribute("aria-invalid", bad));
+    // "not found" is explained by the amber box under the handle: don't say it twice
+    const box = field.id === "handleField" && $("#handleIg");
+    const quiet = bad && box && !box.hidden;
+    field.classList.toggle("is-quiet", !!quiet);
+    const ids = [...field.querySelectorAll(":scope > .hint")].map(idOf);
+    if (bad) ids.push(quiet ? idOf(box) : idOf(e));
+    const targets = $$("input:not([type=hidden]),textarea,select", field);
+    if (field.tagName === "FIELDSET") targets.push(field);
+    targets.forEach((x) => {
+      if (x !== field) x.setAttribute("aria-invalid", bad);
+      if (ids.filter(Boolean).length) x.setAttribute("aria-describedby", ids.filter(Boolean).join(" ")); else x.removeAttribute("aria-describedby");
+    });
   };
   const visible = (el) => !el.closest("[hidden]");
 
@@ -248,7 +308,7 @@
     renderCard();
   };
   const NOT_FOUND = (h) => `<div>We couldn't find <b>@${escT(h)}</b>. Check the spelling, or switch to a Creator or Business account
-    (<button type="button" class="join__link" data-show-switch>how</button>), then press <b>Check</b>.</div>`;
+    (<button type="button" class="join__link" data-show-switch>how</button>), then press <b>Check</b>. Your other answers are saved.</div>`;
   const SERVER_DOWN = `<div><b>Instagram isn't responding right now.</b> Add your name, follower count and a photo below, and carry on.</div>`;
 
   async function lookupHandle() {
@@ -304,7 +364,7 @@
   });
 
   /* ---------- photo (only when Instagram can't give us one) ---------- */
-  const photoIn = $("#j-photo"), preview = $("#photoPreview"), photoLabel = $("#photoLabel");
+  const photoIn = $("#j-photo"), preview = $("#photoPreview"), photoLabel = $("#photoLabel"), photoIcon = $("#photoIcon");
   photoIn.addEventListener("change", track(async () => {
     const f = photoIn.files[0];
     if (!f) return;
@@ -312,13 +372,13 @@
       const r = await shrink(f);
       if (Math.min(r.w, r.h) < 300) throw new Error("small");
       photoBlob = r.blob;
-      preview.src = URL.createObjectURL(r.blob); preview.hidden = false;
+      preview.src = URL.createObjectURL(r.blob); preview.hidden = false; photoIcon.hidden = true;
       photoLabel.textContent = "Change photo";
       setErr(photoField, false);
       renderCard();
     } catch (e) {
       core.log("upload.photo.reject", { kind: e.message });
-      photoBlob = null; preview.hidden = true; photoLabel.textContent = "Choose a photo";
+      photoBlob = null; preview.hidden = true; photoIcon.hidden = false; photoLabel.textContent = "Add a photo of your face";
       setErr(photoField, true, e.message === "small" ? "That photo is too small. Use one at least 300 px wide."
         : e.message === "huge" ? "That file is too large. Choose a normal photo from your gallery."
         : "We couldn't open that photo. Use a JPG or PNG. On iPhone, a screenshot of the photo works.");
@@ -353,6 +413,7 @@
   };
   form.addEventListener("input", clearOnEdit);
   form.addEventListener("change", clearOnEdit);
+  $$(".field", form).concat($$(".field", $("#moreForm"))).forEach((f) => setErr(f, false));   // link hints to their boxes
   core.log("form.view", { restored, variant: VARIANT });
   core.log("form.step.view", { step: 1, variant: VARIANT });
 
@@ -360,7 +421,7 @@
   const checks = () => {
     const f = form.elements, india = country.value === "India";
     return [
-      ["whatsapp", "#waField", () => waOk(f.whatsapp.value)],
+      ["whatsapp", "#waField", () => waMsg() === "", () => waMsg()],
       ["country", "#countryField", () => OPT.countries.includes(country.value)],
       ["state", "#stateField", () => !india || OPT.states.includes(f.state.value)],
       ["city", "#cityField", () => f.city.value.trim().length >= 2],
@@ -376,7 +437,8 @@
     ];
   };
   const stepOf = (el) => +((el && el.closest(".join-step")) || { dataset: { step: 3 } }).dataset.step;
-  const focusField = (field) => ($("input:not([type=checkbox]):not([type=radio]):not(.sr-only),select,textarea,input", field) || field).focus();
+  // the typing box first (the WhatsApp field also holds the country-code dropdown), then any other control
+  const focusField = (field) => ($("input:not([type=checkbox]):not([type=radio]):not(.sr-only)", field) || $("select,textarea,input", field) || field).focus();
   // only = a step number: check just that step (Next). No number: check everything (Join), and go back
   // to the first step that still has a problem.
   const validate = (only) => {
@@ -398,7 +460,16 @@
 
   /* ---------- status ---------- */
   const status = $("#joinStatus"), next = $("#joinNext");
-  const say = (el, msg) => { el.textContent = msg; el.classList.toggle("is-shown", !!msg); };
+  // tone: "busy" (working on it), "error" (something to fix), "" (good news, the lime highlighter)
+  const say = (el, msg, tone = "") => {
+    el.textContent = msg; el.classList.toggle("is-shown", !!msg);
+    el.classList.toggle("is-busy", tone === "busy"); el.classList.toggle("is-error", tone === "error");
+  };
+  // buttons show they're working, so nobody taps twice
+  const busyBtn = (btn, labelEl, on, text) => {
+    btn.disabled = on; btn.setAttribute("aria-busy", on);
+    if (on) { labelEl.dataset.idle = labelEl.textContent; labelEl.textContent = text; } else if (labelEl.dataset.idle) labelEl.textContent = labelEl.dataset.idle;
+  };
   const email = (window.RT && RT.site && RT.site.email) || "";
   if (!READY) {
     const box = $("#joinSetup");
@@ -455,7 +526,7 @@
   const payload = (photoPath) => {
     const f = form.elements, v = (n) => f[n].value.trim(), india = country.value === "India";
     const p = {
-      website: v("website"), handle: normHandle(v("handle")), whatsapp: waDigits(v("whatsapp")),
+      website: v("website"), handle: normHandle(v("handle")), whatsapp: waFull(),
       country: country.value, state: india ? v("state") : v("region"), city: v("city"),
       niches: $$("input[name=niches]:checked", form).map((x) => x.value),
       rate_band: ($("input[name=rate_band]:checked", form) || {}).value || "",
@@ -477,14 +548,14 @@
       if (err.hint === "handle" && /already/.test(err.message)) ig.state = "taken";
       if (err.hint === "photo") photoField.hidden = false;
       setErr(field, true, err.message);
-      say(statusEl, err.message);
-      ($("input,select,textarea", field) || field).focus();
+      say(statusEl, err.message, "error");
+      focusField(field);
     } else if (err.hint) {
-      say(statusEl, err.message); // e.g. rate limit or an expired page: the server's own wording is the clearest
+      say(statusEl, err.message, "error"); // e.g. rate limit or an expired page: the server's own wording is the clearest
     } else {
       say(statusEl, navigator.onLine === false
         ? "You seem to be offline. Your answers are still here; press the button again when you're back online."
-        : `Something went wrong on our side. Please try again in a minute${email ? " or email " + email : ""}.`);
+        : `Something went wrong on our side. Please try again in a minute${email ? " or email " + email : ""}.`, "error");
     }
   };
   // The lookup can be cleaned up while a tab stays open for many hours: the server then asks for a typed
@@ -513,18 +584,18 @@
     say(status, "");
     // steps 1-2: Next checks only this step's questions, then moves on
     if (step < STEPS) { if (validate(step)) showStep(step + 1); return; }
-    busy = true; next.disabled = true;
+    busy = true; busyBtn(next, $("#joinNextLabel"), true, "Joining…");
     try {
-      if (pending.size) { say(status, "Getting your photo ready…"); await settle(); }
+      if (pending.size) { say(status, "Getting your photo ready…", "busy"); await settle(); }
       // make sure the handle has been looked up before deciding what's required
-      if (normHandle(form.handle.value) && (normHandle(form.handle.value) !== ig.handle || !ig.state)) { say(status, "Checking your Instagram…"); await lookupHandle(); }
+      if (normHandle(form.handle.value) && (normHandle(form.handle.value) !== ig.handle || !ig.state)) { say(status, "Checking your Instagram…", "busy"); await lookupHandle(); }
       say(status, "");
       if (!validate()) return;
-      if (!READY) { say(status, "Registration isn't connected yet. Please try again later."); return; }
+      if (!READY) { say(status, "Registration isn't connected yet. Please try again later.", "error"); return; }
       core.log("form.submit.start", { variant: VARIANT, status: ig.state });
       let photoPath = null;
-      if (visible(photoIn) && photoBlob) { say(status, "Uploading your photo…"); photoPath = await upload(photoBlob); }
-      say(status, "Saving…");
+      if (visible(photoIn) && photoBlob) { say(status, "Uploading your photo…", "busy"); photoPath = await upload(photoBlob); }
+      say(status, "Saving…", "busy");
       joined = await joinOnce(photoPath);
       finished = true;
       if (joined && joined.picture_pending) savePicture(joined.id);
@@ -533,12 +604,16 @@
       core.log("form.step.view", { step: STEPS + 1, variant: VARIANT });   // the "You're in" screen
       core.flush();
       form.hidden = true;
+      $(".join__intro").hidden = true; $(".join").classList.add("is-done");   // no sign-up pitch above "You're in."
       const done = $("#joinDone"); done.hidden = false; done.focus();
       done.scrollIntoView({ block: "start" });
       paintStrength();
     } catch (err) {
       showServerError(err, status, 1);
-    } finally { busy = false; next.disabled = false; }
+    } finally {
+      busy = false; busyBtn(next, $("#joinNextLabel"), false);
+      $("#joinNextLabel").textContent = step === STEPS ? "Join" : "Next";   // a server error may have moved back a step
+    }
   });
 
   /* ---------- after Join: "Stand out to brands" ---------- */
@@ -635,14 +710,14 @@
     if (busy || !joined) return;
     say(moreStatus, "");
     if (!validateMore()) return;
-    busy = true; moreSave.disabled = true;
+    busy = true; busyBtn(moreSave, $("#moreSaveLabel"), true, "Saving…");
     try {
-      if (pending.size) { say(moreStatus, "Getting your screenshots ready…"); await settle(); }
+      if (pending.size) { say(moreStatus, "Getting your screenshots ready…", "busy"); await settle(); }
       const p = morePayload();
-      if (insBlobs.length) { say(moreStatus, "Uploading screenshots…"); p.insights_paths = []; for (const b of insBlobs) p.insights_paths.push(await upload(b, "insights")); }
+      if (insBlobs.length) { say(moreStatus, "Uploading screenshots…", "busy"); p.insights_paths = []; for (const b of insBlobs) p.insights_paths.push(await upload(b, "insights")); }
       if (ytInsBlobs.length) { p.yt_insights_paths = []; for (const b of ytInsBlobs) p.yt_insights_paths.push(await upload(b, "insights")); }
-      if (!Object.keys(p).length) { say(moreStatus, "Add something first, or just close this page: you're already registered."); return; }
-      say(moreStatus, "Saving…");
+      if (!Object.keys(p).length) { say(moreStatus, "Add something first, or just close this page: you're already registered.", "busy"); return; }
+      say(moreStatus, "Saving…", "busy");
       const n = await rpc("add_creator_details", { p_id: joined.id, p_token: joined.token, p });
       saved = { rates: saved.rates || !!p.rates, langs: saved.langs || !!p.langs, email: saved.email || !!p.email,
         more: saved.more || !!(p.yt_link || p.portfolio_link || p.style || p.audience_in || p.insights_paths) };
@@ -652,6 +727,6 @@
       say(moreStatus, "Saved ✓ You can add more, or close this page.");
     } catch (err) {
       showServerError(err, moreStatus, 2);
-    } finally { busy = false; moreSave.disabled = false; }
+    } finally { busy = false; busyBtn(moreSave, $("#moreSaveLabel"), false); }
   });
 })();

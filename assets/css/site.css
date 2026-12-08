@@ -668,9 +668,14 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 .choice-grid input:focus-visible + label { outline: 2px solid var(--brand); outline-offset: 2px; }
 .form-status { padding: 14px 16px; border-radius: 16px; background: var(--marker); font-weight: 600; display: none; }
 .form-status.is-shown { display: block; }
+.form-status.is-busy { background: var(--sheet); color: var(--muted); border: 1px solid var(--line); }
+.form-status.is-error { background: #fdeceb; color: #a12a1f; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn[aria-busy="true"] { cursor: progress; }
 .form-error { color: #a12a1f; font-size: 0.85rem; display: none; }
 .field.has-error .form-error { display: block; }
-.field.has-error input, .field.has-error textarea { border-color: #a12a1f; }
+.field.has-error input, .field.has-error textarea, .field.has-error select { border-color: #a12a1f; }
+.field.is-quiet .form-error { display: none; }
 @media (max-width: 860px) { .form-wrap, .field-row { grid-template-columns: 1fr; } }
 
 /* ---------- Reveal (single, quiet) ---------- */
@@ -982,7 +987,7 @@ body.has-tray .frame { padding-bottom: 96px; }
 .join__progress li.is-done span { background: var(--glow); border-color: var(--glow); color: var(--ink); }
 .join__privacy { max-width: 380px; color: var(--muted); margin: 0; }
 .join-step { display: grid; gap: 18px; }
-.join-step__title { font-family: var(--display, inherit); font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0; display: grid; gap: 4px; outline: none; }
+.join-step__title { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0; display: grid; gap: 4px; outline: none; }
 .join-step__title small { font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
 .join__nav { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
 .join__nav .btn--ink { margin-left: auto; }
@@ -1025,6 +1030,7 @@ body.has-tray .frame { padding-bottom: 96px; }
 .join__drop, .field .join__drop { display: flex; align-items: center; gap: 14px; cursor: pointer; border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px 16px; background: var(--sheet); font-weight: 600 !important; transition: border-color .2s; }
 .join__drop:hover, #j-photo:focus-visible + .join__drop, .join__drop:focus-within { border-color: var(--brand); }
 .join__drop img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.join__drop-icon { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
 .field.has-error .join__drop { border-color: #a12a1f; }
 .join__rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .join__rates label { display: grid; gap: 6px; font-weight: 500; font-size: 0.85rem; color: var(--muted); }
@@ -1130,7 +1136,7 @@ body.has-tray .frame { padding-bottom: 96px; }
 .join__need { padding: 14px 16px; border-radius: 16px; background: var(--sheet); border: 1px solid var(--line); font-size: 0.92rem; line-height: 1.5; max-width: 380px; }
 .join__need p { margin: 0 0 6px; }
 .join__need ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-.join__switch { margin-top: 4px; }
+.join__switch { margin-top: 8px; }
 .join__switch summary { cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
 .join__switch[open] summary { color: var(--ink); }
 .join__switch ol { margin: 8px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
@@ -1199,3 +1205,26 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 @media (prefers-reduced-motion: reduce) { .join-step:not([hidden]) { animation: none; } .join__steps-bar li { transition: none; } }
 /* phones: each step's lock note and the consent fold already say this; keep the form closer to the top */
 @media (max-width: 860px) { body[data-page="join"] .join__privacy { display: none; } }
+
+/* ---------- join: WhatsApp country code + number in one row ---------- */
+.join__phone { display: flex; gap: 8px; }
+.join__phone input { flex: 1; min-width: 0; }
+/* the phone's own dropdown sits invisibly on top of a box that shows only "+91" */
+.join__cc { position: relative; flex: none; width: 104px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); font-size: 1rem; font-weight: 600; transition: border-color .2s, box-shadow .2s, background .2s; }
+.join__cc::after { content: ""; margin-left: auto; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.field .join__cc select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; font-size: 16px; }
+.join__cc:focus-within { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 4px rgba(11, 46, 86, 0.1); }
+.field.has-error .join__cc { border-color: #a12a1f; }
+
+/* join, phones: the first question on the first screen */
+@media (max-width: 860px) {
+  body[data-page="join"] .page-hero { padding-top: 88px; gap: 16px; }
+  body[data-page="join"] .join__intro { gap: 12px; }
+  body[data-page="join"] .join__intro .h-lg { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+  body[data-page="join"] .join__intro .lede { font-size: 0.98rem; }
+  .join__need { padding: 10px 14px; font-size: 0.88rem; }
+  .join__need ul { gap: 2px; }
+  .join__need > p { margin-bottom: 4px; }
+}
+/* after Join: "You're in." gets the whole width */
+.join.is-done { grid-template-columns: minmax(0, 1fr); max-width: 760px; }

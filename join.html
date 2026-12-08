@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=51">
+  <link rel="stylesheet" href="assets/css/site.css?v=52">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -25,20 +25,19 @@
         <div class="join__need">
           <p><b>You'll need</b></p>
           <ul>
-            <li>A <b>Creator</b> or <b>Business</b> Instagram account
-              <details class="join__switch" id="switchHelp">
-                <summary>Personal account? Switch for free</summary>
-                <ol>
-                  <li>Open Instagram and go to your profile.</li>
-                  <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
-                  <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
-                </ol>
-                <p>You keep all your followers and posts.</p>
-              </details>
-            </li>
+            <li>A <b>Creator</b> or <b>Business</b> Instagram account</li>
             <li>Your WhatsApp number</li>
             <li>About 1 minute</li>
           </ul>
+          <details class="join__switch" id="switchHelp">
+            <summary>Personal account? Switch for free</summary>
+            <ol>
+              <li>Open Instagram and go to your profile.</li>
+              <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
+              <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
+            </ol>
+            <p>You keep all your followers and posts.</p>
+          </details>
         </div>
         <p class="small join__privacy">WhatsApp, date of birth and rate stay private with our team. Your name, handle, city, niche, audience size and photo can appear on our site only after we approve your profile.</p>
       </aside>
@@ -61,7 +60,12 @@
 
         <section class="join-step" data-step="1" aria-labelledby="st1">
           <h2 class="join-step__title" id="st1" tabindex="-1">How do we reach you? <small class="join__lock">🔒 Your WhatsApp number stays with our team</small></h2>
-          <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Include your country code, e.g. +91 98765 43210</span><input id="j-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="form-error" data-msg="Enter your WhatsApp number with the country code, e.g. +91 98765 43210.">Enter your WhatsApp number with the country code, e.g. +91 98765 43210.</span></div>
+          <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Pick your country code, then type your number</span>
+            <div class="join__phone">
+              <div class="join__cc"><span class="join__cc-show" id="ccShow" aria-hidden="true">+91</span><select id="j-cc" name="wa_cc" aria-label="Country code"></select></div>
+              <input id="j-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="98765 43210" required>
+            </div>
+            <span class="form-error" data-msg="Enter your WhatsApp number.">Enter your WhatsApp number.</span></div>
 
           <div class="field" id="countryField"><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
           <div class="field-row">
@@ -108,7 +112,7 @@
           <div class="field" data-required="photo" id="photoField" hidden>
             <label for="j-photo">Profile photo</label>
             <span class="hint">A clear photo of your face. Brands see this first.</span>
-            <label class="join__drop" for="j-photo"><img id="photoPreview" alt="" hidden><span id="photoLabel">Choose a photo</span></label>
+            <label class="join__drop" for="j-photo"><span class="join__drop-icon" id="photoIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><img id="photoPreview" alt="" hidden><span id="photoLabel">Add a photo of your face</span></label>
             <input id="j-photo" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
             <span class="form-error" data-msg="Add a profile photo (JPG or PNG).">Add a profile photo (JPG or PNG).</span>
           </div>
@@ -199,7 +203,7 @@
               </div>
             </details>
             <div class="form-status" id="moreStatus" role="status" aria-live="polite"></div>
-            <div class="join__nav"><button class="btn btn--ink" type="submit" id="moreSave">Save details <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button></div>
+            <div class="join__nav"><button class="btn btn--ink" type="submit" id="moreSave"><span id="moreSaveLabel">Save details</span> <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button></div>
           </form>
         </div>
 
@@ -214,6 +218,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=41"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=14"></script>
+<script src="assets/js/join.js?v=15"></script>
 </body>
 </html>
