@@ -15,8 +15,24 @@
    "Show more" (not infinite scroll) and a useful empty state. */
 const startCreators = () => {
   const RT = window.RT || {};
+  const languageLabels = new Map();
+  const normalizeLanguages = (values = []) => [...new Set(values.flatMap((value) => {
+    // One legacy response omitted separators. Keep spaces in actual language names.
+    const list = /^hindi\s+guj[ae]?rati\s+english$/i.test(value.trim())
+      ? "Hindi, Gujarati, English"
+      : value;
+    return list.split(/[,;/&]|\s+and\s+/i).flatMap((part) => {
+      const label = part.trim().replace(/\s+/g, " ");
+      if (!label) return [];
+      const key = label.toLowerCase();
+      if (key === "gujrati") return ["Gujarati"];
+      if (!languageLabels.has(key)) languageLabels.set(key, key === "gujarati" ? "Gujarati" : label);
+      return [languageLabels.get(key)];
+    });
+  }))];
   const ALL = (RT.creators || []).map((c, i) => ({
     ...c,
+    langs: normalizeLanguages(c.langs),
     reach: Math.max(c.followers || 0, c.yt || 0),
     tint: ["#c9f0dc", "#e1d8ff", "#ffeab0", "#cfe7ff", "#ffd9c7", "#e6f7a8"][i % 6],
     initials: c.name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
