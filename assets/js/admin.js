@@ -397,6 +397,7 @@
         <p>Score <b>${esc(score)}</b> · ${esc(String(h.sessions || 0))} visitors · ${esc(String(h.submitted || 0))} registrations · typical time to finish ${esc(mins)}</p>
         <table class="rv-evals"><thead><tr><th>Check</th><th>Now</th><th>Target</th><th></th></tr></thead><tbody>${ev}</tbody></table>
       </section>
+      <section class="rv-box"><h2>Daily registrations</h2><div id="dailyRegistrations" aria-live="polite">Loading…</div></section>
       <section class="rv-box"><h2>Where people stop</h2><p>${funnel || "No visits yet."}</p>
         <h3>Fields people get wrong</h3>${fields ? `<ul class="rv-iglist">${fields}</ul>` : `<p class="rv-muted">None.</p>`}
         <h3>Instagram lookups</h3><p>${kv(h.ig_lookups)}</p>
@@ -405,6 +406,23 @@
         <p>Average ${esc(String((h.quality && h.quality.average) ?? "—"))}/100 over ${esc(String((h.quality && h.quality.count) || 0))} registrations.</p>
         ${bands ? `<ul class="rv-iglist">${bands}</ul><p class="rv-muted">Higher scores should be approved more often. If they aren't, change the score's weights.</p>` : `<p class="rv-muted">Nothing reviewed in this period yet.</p>`}</section>
       <section class="rv-box"><h2>Recent errors</h2>${errs ? `<ul class="rv-iglist">${errs}</ul>` : `<p class="rv-muted">None.</p>`}</section>`;
+    renderDailyRegistrations($("#dailyRegistrations"));
+  }
+
+  async function renderDailyRegistrations(panel) {
+    try {
+      const days = await rpc("admin_daily_registrations");
+      const counts = days.map((row) => Number(row.registrations));
+      const max = Math.max(1, ...counts);
+      const total = counts.reduce((sum, count) => sum + count, 0);
+      const bars = days.map((row, i) => `<tr><th scope="row">${esc(row.day)}</th>
+        <td><meter aria-hidden="true" min="0" max="${max}" value="${counts[i]}"></meter> ${counts[i]}</td></tr>`).join("");
+      panel.innerHTML = `<p>Today so far <b>${counts[counts.length - 1]}</b> · Last 30 days <b>${total}</b> · India Standard Time</p>
+        <details open><summary>Daily breakdown</summary><table class="rv-evals"><thead><tr><th>Date</th><th>Website registrations</th></tr></thead>
+        <tbody>${bars}</tbody></table></details>`;
+    } catch (err) {
+      if (err.message !== "signed-out") panel.textContent = "Daily counts are unavailable. Check the connection and the daily registrations migration.";
+    }
   }
 
   async function open(id) {
