@@ -990,14 +990,12 @@ body.has-tray .frame { padding-bottom: 96px; }
 
 
 /* ---------- Creator onboarding (join.html) ---------- */
-.join__intro { display: grid; gap: 22px; align-content: start; }
 .join__progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 360px; }
 .join__progress li { display: flex; align-items: center; gap: 12px; font-weight: 600; color: var(--muted); }
 .join__progress li span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 0.85rem; border: 1px solid var(--line); background: var(--card); transition: background .3s, color .3s; }
 .join__progress li[aria-current="step"] { color: var(--ink); }
 .join__progress li[aria-current="step"] span { background: var(--ink); color: #fff; border-color: var(--ink); }
 .join__progress li.is-done span { background: var(--glow); border-color: var(--glow); color: var(--ink); }
-.join__privacy { max-width: 380px; color: var(--muted); margin: 0; }
 .join-step { display: grid; gap: 18px; }
 .join-step__title { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0; display: grid; gap: 4px; outline: none; }
 .join-step__title small { font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
@@ -1145,10 +1143,7 @@ body.has-tray .frame { padding-bottom: 96px; }
 .join__more-form > .small { margin: -8px 0 0; color: var(--muted); }
 @media (max-width: 560px) { .join__more-form { padding: 16px; } }
 /* join form v3: "You'll need", date boxes, short consent, profile strength, folds, minimal chrome */
-.join__need { padding: 14px 16px; border-radius: 16px; background: var(--sheet); border: 1px solid var(--line); font-size: 0.92rem; line-height: 1.5; max-width: 380px; }
-.join__need p { margin: 0 0 6px; }
-.join__need ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-.join__switch { margin-top: 8px; }
+.join__switch { margin-top: 2px; font-size: 0.92rem; line-height: 1.5; }
 .join__switch summary { cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
 .join__switch[open] summary { color: var(--ink); }
 .join__switch ol { margin: 8px 0 6px; padding-left: 20px; display: grid; gap: 4px; }
@@ -1201,22 +1196,8 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 
 .join__card { display: grid; gap: 10px; }
 .join__card-ask { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; }
-.join__card-box { display: grid; gap: 16px; padding: 20px; border-radius: var(--r-card); background: var(--brand); color: #fff; box-shadow: var(--shadow-float); }
-.join__card-who { display: flex; gap: 14px; align-items: center; }
-.join__card-pic { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 3px var(--lime); }
-.join__card-initial { display: grid; place-items: center; background: var(--lime); color: var(--brand); font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; }
-.join__card-initial[hidden] { display: none; }
-.join__card-name { display: block; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; }
-.join__card-handle { display: block; color: rgba(255, 255, 255, .72); font-size: 0.9rem; }
-.join__card-stats { display: flex; gap: 28px; margin: 0; }
-.join__card-stats dt { font-size: 0.78rem; color: rgba(255, 255, 255, .65); }
-.join__card-stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
-.join__card-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.join__card-tags li { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid rgba(255, 255, 255, .28); font-size: 0.82rem; }
 .join__card-note { margin: 0; font-size: 0.85rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .join-step:not([hidden]) { animation: none; } .join__steps-bar li { transition: none; } }
-/* phones: each step's lock note and the consent fold already say this; keep the form closer to the top */
-@media (max-width: 860px) { body[data-page="join"] .join__privacy { display: none; } }
 
 /* ---------- join: WhatsApp country code + number in one row ---------- */
 .join__phone { display: flex; gap: 8px; }
@@ -1231,39 +1212,25 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 /* join, phones: the first question on the first screen */
 @media (max-width: 860px) {
   body[data-page="join"] .page-hero { padding-top: 88px; gap: 16px; }
-  body[data-page="join"] .join__intro { gap: 12px; }
-  body[data-page="join"] .join__intro .h-lg { font-size: clamp(1.9rem, 8vw, 2.4rem); }
-  body[data-page="join"] .join__intro .lede { font-size: 0.98rem; }
-  .join__need { padding: 10px 14px; font-size: 0.88rem; }
-  .join__need ul { gap: 2px; }
-  .join__need > p { margin-bottom: 4px; }
 }
-/* ---------- join v3: the creator card, a flat form on phones, Continue in reach ----------
-   The card brands will see is on screen from step 1 and fills in as the creator answers (join.js drawCard).
-   It is the one bold thing on the page; everything around it stays quiet. */
-.join__profile { position: relative; overflow: hidden; display: grid; gap: 14px; padding: 18px; border-radius: var(--r-card); background: var(--brand); color: #fff; box-shadow: var(--shadow-float); }
-.join__profile::after { content: ""; position: absolute; right: -70px; top: -80px; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 40% 40%, rgba(212, 243, 107, .5), rgba(195, 227, 255, .16) 55%, transparent 70%); }
-.join__profile-label { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, .75); }
-.join__profile-label span { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
-.join__profile-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.join__profile-who > div { display: grid; gap: 4px; min-width: 0; flex: 1; }
-.join__profile-pic { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
-  background: var(--lime); color: var(--brand); font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; box-shadow: 0 0 0 3px var(--lime); }
-.join__profile-pic img { width: 100%; height: 100%; object-fit: cover; }
-.join__profile-pic.is-empty { background: rgba(255, 255, 255, .08); box-shadow: none; border: 1.5px dashed rgba(255, 255, 255, .4); }
-.join__profile-pic svg { width: 24px; height: 24px; fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.8; stroke-linecap: round; }
-.join__profile-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.join__profile-slot { display: block; width: 62%; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .16); }
-.join__profile-handle { font-size: 0.86rem; color: rgba(255, 255, 255, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.join__profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.join__profile-stats dt { font-size: 0.75rem; color: rgba(255, 255, 255, .65); }
-.join__profile-stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.join__profile-stats dd.is-empty { color: rgba(255, 255, 255, .4); }
-.join__profile-stats dd[data-profile="niche"] { white-space: normal; line-height: 1.2; }   /* "Fashion & Beauty +1" wraps rather than cuts */
-.join__profile-stats dd.is-new { animation: join-filled .5s var(--ease); }
-.join__profile-stats dd:not(.is-empty) { color: var(--lime); }
-@keyframes join-filled { from { transform: translateY(6px); opacity: 0; } }
+/* ---------- join: step 3's "Is this you?" (join.js renderCard), laid out like an Instagram profile header,
+   so creators recognise their own account at a glance: system font, white card, the story ring, posts and followers ---------- */
+.join__igc { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #dbdbdb; color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.join__igc-user { margin: 0; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+.join__igc-top { display: flex; align-items: center; gap: 24px; }
+.join__igc-ring { flex: none; width: 86px; height: 86px; padding: 3px; border-radius: 50%; background: linear-gradient(45deg, #f9ce34, #ee2a7b 55%, #6228d7); }
+.join__igc-pic { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 3px solid #fff;
+  background: #efefef; color: #262626; font-size: 1.9rem; font-weight: 600; }
+.join__igc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.join__igc-stats { flex: 1; display: flex; justify-content: space-around; gap: 12px; margin: 0; text-align: center; }
+.join__igc-stats > div { display: flex; flex-direction: column-reverse; }
+.join__igc-stats dd { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.join__igc-stats dt { font-size: 0.88rem; color: #262626; }
+.join__igc-bio { display: grid; gap: 2px; font-size: 0.9rem; line-height: 1.35; }
+.join__igc-bio b { font-weight: 600; }
+.join__igc-cat { color: #737373; }
+@media (max-width: 380px) { .join__igc-top { gap: 14px; } .join__igc-ring { width: 74px; height: 74px; } }
 
 /* the privacy line: a drawn lock, not an emoji */
 .join__lock { display: inline-flex; align-items: center; gap: 6px; }
@@ -1279,23 +1246,14 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 .join__reassure b { color: var(--ink); }
 .join__reassure svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* desktop: the card sits beside the form, so step 3's "Is this you?" points at it instead of drawing it twice */
-@media (min-width: 861px) { #profileCard .join__card-box { display: none; } }
 .join__where .field-row { align-items: start; }
 
-/* phones: one column, no box around the form, the card under the headline, Continue full width at the bottom */
-.join__need-short { display: none; }
+/* phones: one column, the form on a panel pulled up over the picture, Continue full width at the bottom */
 @media (max-width: 860px) {
-  body[data-page="join"] .page-hero { padding-top: 68px; gap: 16px; }
-  body[data-page="join"] .join__intro { gap: 12px; }
-  body[data-page="join"] .join__intro .h-lg { font-size: clamp(1.9rem, 8.6vw, 2.4rem); max-width: 12ch; }
-  body[data-page="join"] .join__intro .lede { font-size: 0.98rem; margin: -4px 0 0; }
-  .join__need-head, .join__need ul { display: none; }
-  .join__need { padding: 0; border: 0; background: none; font-size: 0.9rem; }
-  .join__need .join__need-short { display: block; margin: 0; }
-  .join__need .join__switch { margin-top: 2px; }
-  /* the form sits on the page itself: no white card inside the grey one */
-  body[data-page="join"] .join__form { gap: 16px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  body[data-page="join"] .page-hero { padding-top: 56px; gap: 0; }
+  /* the form is a panel of the page's own grey, overlapping the bottom of the picture: no white card inside the grey one */
+  body[data-page="join"] .join__form { position: relative; z-index: 1; gap: 16px; margin: -44px calc(var(--gutter) * -1) 0; padding: 22px var(--gutter) 0;
+    background: var(--sheet); border-radius: 28px 28px 0 0; box-shadow: 0 -12px 28px rgba(15, 33, 64, 0.08); }
   body[data-page="join"] .join__form .field :is(input, select, textarea), body[data-page="join"] .join__cc,
   /* only unpicked chips turn white: a picked chip keeps its navy fill (this rule outranks .choice-grid input:checked + label) */
   body[data-page="join"] .join__form .choice-grid input:not(:checked) + label { background: var(--card); }
@@ -1315,23 +1273,13 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
   /* a field or error that gets focus is never hidden behind Continue or the floating header */
   html:has(body[data-page="join"]) { scroll-padding-bottom: 104px; scroll-padding-top: 90px; }
 }
-/* a short screen (a small phone inside Instagram): the card keeps only its stats row, so the first box stays on screen */
+/* a short screen (a small phone inside Instagram): a thinner picture and tighter steps, so the first box stays on screen */
 @media (max-width: 860px) and (max-height: 700px) {
-  body[data-page="join"] .page-hero { gap: 12px; }
-  body[data-page="join"] .join__intro { gap: 10px; }
-  body[data-page="join"] .join__intro .h-lg { font-size: 1.7rem; }
-  body[data-page="join"] .join__intro .lede { font-size: 0.92rem; }
-  .join__profile { padding: 12px 14px; gap: 8px; border-radius: 20px; }
-  .join__profile-who { display: none; }
-  body[data-page="join"] .join__form { gap: 12px; }
+  body[data-page="join"] .join__form { gap: 12px; padding-top: 18px; }
   body[data-page="join"] .join-step { gap: 10px; }
   body[data-page="join"] .join-step__title { font-size: 1.2rem; }
   body[data-page="join"] .join-step__title small { font-size: 0.76rem; }
-  body[data-page="join"] .page-hero { padding-top: 60px; }
-  /* the account line waits: step 3 says it again if the lookup fails, and its "how" link opens these steps here */
-  .join__need:not(:has(details[open])) { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .join__profile-stats dd.is-new { animation: none; } }
 /* after Join: "You're in." gets the whole width */
 .join.is-done { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
 
@@ -1361,8 +1309,9 @@ body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none
 @keyframes jw-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .join-welcome__art img, .join-welcome__copy > * { animation: none; } }
 
-/* phones: one screen. The picture fills what the words leave, anchored at the faces; the button sits low, in thumb reach */
-@media (max-width: 860px) {
+/* phones, and windows about as tall as they are wide: one screen. The picture fills what the words leave, anchored at the faces;
+   the button sits low, in thumb reach */
+@media (max-width: 860px), (max-width: 1200px) and (max-aspect-ratio: 4/3) {
   .join-welcome {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 18px;
     height: calc(100svh - var(--frame) * 2); min-height: 540px;
@@ -1382,4 +1331,38 @@ body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none
   .join-welcome__copy .h-lg { font-size: 1.75rem; }
   .join-welcome__copy .lede { font-size: 0.92rem; }
 }
+/* a tablet or a near-square window: the words centred under the crowd, the button its natural width */
+@media (min-width: 861px) and (max-width: 1200px) and (max-aspect-ratio: 4/3) {
+  .join-welcome { padding-top: 80px; }
+  .join-welcome__copy { width: min(100%, 560px); justify-self: center; justify-items: center; text-align: center; }
+  .join-welcome__go { justify-self: center; padding-inline: 32px; }
+}
 #welcomeTitle { outline: none; }   /* focused by the phone back button, for screen readers */
+/* desktop and tablets: the crowd stands on the bottom edge of the sheet (cut at the waist by the edge, not faded),
+   as big as the screen allows, so there is no empty band above and below it */
+@media (min-width: 1201px), (min-width: 861px) and (min-aspect-ratio: 1334/1000) {
+  .join-welcome { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); padding-top: 96px; padding-bottom: 0; }
+  .join-welcome__art { align-self: end; }
+  .join-welcome__art img { max-height: calc(100svh - 130px); object-fit: contain; object-position: 50% 100%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%); mask-image: linear-gradient(to bottom, transparent, #000 8%); }
+  .join-welcome__copy { padding-bottom: 40px; }
+}
+
+/* ---------- join: the steps, with the welcome screen's crowd (join.html .join__art) ---------- */
+.join__art img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }   /* the picture's white melts into the page */
+/* desktop: beside the step, staying in view while the step scrolls */
+@media (min-width: 861px) {
+  body[data-page="join"] #joinFlow { padding-top: 110px; }
+  .join { align-items: start; }
+  .join__art { position: sticky; top: 100px; }
+  .join__art img { max-height: calc(100svh - 140px); object-fit: contain; object-position: 50% 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent); mask-image: linear-gradient(to bottom, #000 80%, transparent); }
+}
+/* phones: behind the form, a band of faces at the top; thinner on the long Instagram step */
+@media (max-width: 860px) {
+  .join__art { margin: 0 calc(var(--gutter) * -1); height: 32svh; min-height: 180px; max-height: 300px; overflow: hidden; transition: height .45s var(--ease), min-height .45s var(--ease); }
+  .join__art img { height: 100%; object-fit: cover; object-position: 50% 0; }
+  #joinFlow[data-step="3"] .join__art { height: 17svh; min-height: 112px; }
+}
+@media (max-width: 860px) and (max-height: 700px) { .join__art { height: 24svh; min-height: 140px; } }
+@media (prefers-reduced-motion: reduce) { .join__art { transition: none; } }

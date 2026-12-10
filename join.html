@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="Right Team Digital">
   <meta property="og:url" content="https://rightteam.in/join">
   <meta property="og:title" content="Get paid brand campaigns">
-  <meta property="og:description" content="Build your creator card in 3 short steps. Free to join, and your number stays private.">
+  <meta property="og:description" content="3 short steps, about a minute. Free to join, and your number stays private.">
   <meta property="og:image" content="https://rightteam.in/assets/img/og-join-v1.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
   <meta property="og:locale" content="en_IN">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Get paid brand campaigns">
-  <meta name="twitter:description" content="Build your creator card in 3 short steps. Free to join, and your number stays private.">
+  <meta name="twitter:description" content="3 short steps, about a minute. Free to join, and your number stays private.">
   <meta name="twitter:image" content="https://rightteam.in/assets/img/og-join-v1.jpg">
   <meta name="twitter:image:alt" content="Right Team Digital: Get paid brand campaigns. A sample creator card. Free to join, no fees.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
@@ -30,11 +30,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=59">
+  <link rel="stylesheet" href="assets/css/site.css?v=60">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
-  <!-- welcome: the first screen, before step 1. join.js opens the form on "Build my creator card";
+  <!-- welcome: the first screen, before step 1. join.js opens the form on "Join the network";
        a saved draft goes straight to the form. Picture: AI illustration, 3 sizes (assets/img/join-crowd-v1-*). -->
   <section class="sheet join-welcome" id="joinWelcome" aria-labelledby="welcomeTitle">
     <div class="join-welcome__art">
@@ -46,51 +46,21 @@
     <div class="join-welcome__copy">
       <p class="join-welcome__eyebrow">Join our creator network</p>
       <h1 class="display h-lg" id="welcomeTitle" tabindex="-1">Get paid brand campaigns</h1>
-      <p class="lede">Build your creator card in 3 short steps. Brands pick creators from it.</p>
-      <button class="btn btn--ink join-welcome__go" type="button" id="welcomeGo">Build my creator card <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
-      <p class="join-welcome__note">Free to join. Our team replies within 3 working days.</p>
+      <p class="lede">3 short steps, about a minute. Brands pick creators from our network.</p>
+      <button class="btn btn--ink join-welcome__go" type="button" id="welcomeGo">Join the network <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
+      <p class="join-welcome__note">Free to join. You need a Creator or Business Instagram account.</p>
     </div>
   </section>
   <section class="sheet page-hero" id="joinFlow" hidden>
     <div class="wrap form-wrap join">
-      <aside class="join__intro">
-        <h1 class="display h-lg">Get paid brand campaigns</h1>
-        <p class="lede">Build your creator card in 3 short steps. Brands pick creators from it.</p>
-
-        <!-- the creator card: fills in as they answer (join.js drawCard); step 3 completes it from Instagram -->
-        <div class="join__profile" id="creatorCard" role="group" aria-label="Your creator card, as brands will see it">
-          <p class="join__profile-label"><span aria-hidden="true"></span>Your card, as brands see it</p>
-          <div class="join__profile-who">
-            <span class="join__profile-pic is-empty" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg></span>
-            <div><b class="join__profile-name is-empty"><span class="join__profile-slot"></span><span class="sr-only">Your name</span></b><span class="join__profile-handle">From your Instagram, in step 3</span></div>
-          </div>
-          <dl class="join__profile-stats">
-            <div><dt>Based in</dt><dd class="is-empty" data-profile="place">Your city</dd></div>
-            <div><dt>Niche</dt><dd class="is-empty" data-profile="niche">Step 2</dd></div>
-            <div><dt>Followers</dt><dd class="is-empty" data-profile="followers">Step 3</dd></div>
-          </dl>
-        </div>
-
-        <div class="join__need">
-          <p class="join__need-short">You need a <b>Creator</b> or <b>Business</b> Instagram account.</p>
-          <p class="join__need-head"><b>You'll need</b></p>
-          <ul>
-            <li>A <b>Creator</b> or <b>Business</b> Instagram account</li>
-            <li>Your WhatsApp number</li>
-            <li>About 1 minute</li>
-          </ul>
-          <details class="join__switch" id="switchHelp">
-            <summary>Personal account? Switch for free</summary>
-            <ol>
-              <li>Open Instagram and go to your profile.</li>
-              <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
-              <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
-            </ol>
-            <p>You keep all your followers and posts.</p>
-          </details>
-        </div>
-        <p class="small join__privacy">WhatsApp, date of birth and rate stay private with our team. Your name, handle, city, niche, audience size and photo can appear on our site only after we approve your profile.</p>
-      </aside>
+      <!-- the same crowd as the welcome screen: beside the step on desktop, behind it (a band at the top) on phones.
+           Decorative here: the welcome screen already describes it. -->
+      <h1 class="sr-only">Join our creator network</h1>
+      <div class="join__art" aria-hidden="true">
+        <img src="assets/img/join-crowd-v1-720.webp"
+             srcset="assets/img/join-crowd-v1-480.webp 480w, assets/img/join-crowd-v1-720.webp 720w, assets/img/join-crowd-v1-1122.webp 1122w"
+             sizes="(min-width: 861px) 42vw, 100vw" width="1122" height="1022" decoding="async" alt="">
+      </div>
 
       <form class="brief-form join__form" id="joinForm" novalidate>
         <div class="form-status join__setup" id="joinSetup" hidden></div>
@@ -151,13 +121,22 @@
         <!-- Instagram last: nothing is looked up or stored until the creator gets here -->
         <section class="join-step" data-step="3" aria-labelledby="st3" hidden>
           <h2 class="join-step__title" id="st3" tabindex="-1">Your Instagram</h2>
-          <div class="field" id="handleField"><label for="j-handle">Instagram handle</label><span class="hint">Type @yourname, or paste your profile link</span>
-            <div class="join__handle"><input id="j-handle" name="handle" required autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" inputmode="url"><button class="btn btn--ghost" type="button" id="handleCheck">Check</button></div>
-            <span class="form-error" data-msg="Enter your Instagram handle, e.g. @yourname.">Enter your Instagram handle, e.g. @yourname.</span>
+          <div class="field" id="handleField"><label for="j-handle">Instagram username</label><span class="hint">Or paste your profile link</span>
+            <div class="join__handle"><input id="j-handle" name="handle" required autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" inputmode="url" placeholder="Your username"><button class="btn btn--ghost" type="button" id="handleCheck">Check</button></div>
+            <span class="form-error" data-msg="Enter your Instagram username.">Enter your Instagram username.</span>
             <div class="join__ig" id="handleIg" role="status" aria-live="polite" hidden></div>
+            <details class="join__switch" id="switchHelp">
+              <summary>Personal account? Switch for free</summary>
+              <ol>
+                <li>Open Instagram and go to your profile.</li>
+                <li>Tap <b>☰</b> (top right), then <b>Account type and tools</b>.</li>
+                <li>Tap <b>Switch to professional account</b> and choose <b>Creator</b>.</li>
+              </ol>
+              <p>You keep all your followers and posts.</p>
+            </details>
           </div>
 
-          <!-- the creator's profile as brands will see it (filled in by join.js once Instagram finds them) -->
+          <!-- "Is this you?": the profile Instagram found, as brands will see it (join.js renderCard) -->
           <div class="join__card" id="profileCard" hidden></div>
 
           <!-- only when Instagram doesn't answer -->
@@ -273,6 +252,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=43"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=20"></script>
+<script src="assets/js/join.js?v=21"></script>
 </body>
 </html>

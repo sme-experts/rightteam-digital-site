@@ -197,7 +197,6 @@
     return "";
   };
   const escT = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const nfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : String(n));
   const fieldOf = (sel) => { const el = $(sel); return el && (el.classList.contains("field") ? el : el.closest(".field")); };
   // Every hint and error gets an id, so a screen reader reads them with the box (aria-describedby).
   let uid = 0;
@@ -263,7 +262,7 @@
   // Instagram handle: a pasted profile link becomes the handle; otherwise only a-z, 0-9, "." and "_".
   form.handle.addEventListener("input", () => {
     const el = form.handle, v = el.value;
-    if (/instagram\.com|instagr\.am|\//i.test(v)) { const h = normHandle(v); keepCaret(el, v, h ? "@" + h : ""); return; }
+    if (/instagram\.com|instagr\.am|\//i.test(v)) { const h = normHandle(v); keepCaret(el, v, h); return; }
     keepCaret(el, v, ("@".repeat(/^\s*@/.test(v) ? 1 : 0) + v.replace(/[^A-Za-z0-9._]/g, "")).toLowerCase().slice(0, 31));
   });
 
@@ -348,67 +347,43 @@
   let ig = { state: "", handle: "", data: null }, igSeq = 0, photoBlob = null;
   const igSay = (cls, html) => { handleIg.className = `join__ig ${cls}`; handleIg.innerHTML = html; handleIg.hidden = !html; };
   const card = $("#profileCard");
-  // the creator's profile as brands will see it: Instagram's data plus their own answers from steps 1-2
+  // "Is this you?": the profile Instagram found, laid out like an Instagram profile header (so they recognise it),
+  // with their own niche and city as the bio. Never WhatsApp, birth date or rate. textContent only (names come from Instagram).
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // counts as Instagram writes them: 9,820 / 48.2K / 1.2M
+  const igfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : n.toLocaleString("en-US"));
   const renderCard = () => {
-    drawCard();
-    if (ig.state !== "found" || !ig.data) { card.hidden = true; card.innerHTML = ""; return; }
-    // on a phone the card at the top has scrolled away by step 3, so "Is this you?" shows the same card again
-    // (a copy of it; desktop hides the copy, the card sits beside the form)
-    const j = ig.data, hasPic = (photoBlob && !preview.hidden) || /^https:\/\//.test(j.picture || "");
-    const copy = profile.cloneNode(true);
-    copy.removeAttribute("id"); copy.classList.add("join__card-box"); copy.removeAttribute("role"); copy.removeAttribute("aria-label");
-    $$(".is-new", copy).forEach((x) => x.classList.remove("is-new"));
-    const ask = document.createElement("p"); ask.className = "join__card-ask"; ask.textContent = "Is this you?";
-    const note = document.createElement("p"); note.className = "join__card-note";
-    note.textContent = (hasPic ? (matchMedia("(min-width: 861px)").matches ? "Your card on the left is how brands will see you." : "This is how brands will see you.")
-      : "Instagram has no profile picture for you. Add a photo below.") + " Not you? Change the handle above.";
-    card.replaceChildren(ask, copy, note);
-    card.hidden = false;
-    // no inline onerror (the CSP blocks it): a broken picture falls back to the initial
-    const img = $("img", copy);
-    if (img) img.addEventListener("error", () => { img.parentNode.textContent = $(".join__profile-name", copy).textContent.charAt(0).toUpperCase() || "@"; }, { once: true });
-  };
-  // the creator card at the top: drawn from the answers so far; step 3 (Instagram, or the manual
-  // name/followers/photo when Instagram doesn't answer) completes it. Never WhatsApp, birth date or rate.
-  const profile = $("#creatorCard");
-  const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg>';
-  const drawCard = () => {
+    if (ig.state !== "found" || !ig.data) { card.hidden = true; card.replaceChildren(); return; }
+    const j = ig.data, handle = j.username || ig.handle, name = j.name || "";
+    const pic = photoBlob && !preview.hidden ? preview.src : /^https:\/\//.test(j.picture || "") ? j.picture : "";
     const india = country.value === "India";
-    const place = [form.city.value.trim(), india ? "" : country.value].filter(Boolean).join(", ");
-    const niches = $$("input[name=niches]:checked", form).map((x) => x.value);
-    const j = ig.state === "found" ? ig.data : null, manualOn = ig.state === "error";
-    const name = j ? (j.name || j.username || ig.handle) : manualOn ? form.elements.name.value.trim() : "";
-    const handle = j ? (j.username || ig.handle) : manualOn ? ig.handle : "";
-    const count = j && typeof j.followers === "number" ? j.followers : manualOn ? parseCount(form.elements.ig_followers.value) : 0;
-    const pic = photoBlob && !preview.hidden ? preview.src : j && /^https:\/\//.test(j.picture || "") ? j.picture : "";
-    const stat = (key, value, empty) => {
-      const dd = $(`[data-profile="${key}"]`, profile), was = dd.classList.contains("is-empty");
-      dd.textContent = value || empty; dd.classList.toggle("is-empty", !value);
-      if (value && was) { dd.classList.remove("is-new"); void dd.offsetWidth; dd.classList.add("is-new"); }   // a small "filled in" moment
-    };
-    stat("place", place, "Your city");
-    stat("niche", niches.length ? niches[0] + (niches.length > 1 ? ` +${niches.length - 1}` : "") : "", "Step 2");
-    stat("followers", count ? nfmt(count) : "", "Step 3");
-    const nameEl = $(".join__profile-name", profile);
-    if (name) { nameEl.textContent = name; nameEl.classList.remove("is-empty"); }
-    else if (!nameEl.classList.contains("is-empty")) { nameEl.innerHTML = '<span class="join__profile-slot"></span><span class="sr-only">Your name</span>'; nameEl.classList.add("is-empty"); }
-    $(".join__profile-handle", profile).textContent = handle ? "@" + handle : "From your Instagram, in step 3";
-    const picEl = $(".join__profile-pic", profile), key = pic || (name ? "initial:" + name.charAt(0) : "");
-    if (picEl.dataset.key !== key) {
-      picEl.dataset.key = key;
-      picEl.classList.toggle("is-empty", !name && !pic);
-      if (pic) {
-        picEl.textContent = "";
-        const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = pic;
-        // a broken picture falls back to the initial (no inline onerror: the CSP blocks it)
-        img.addEventListener("error", () => { picEl.textContent = name.charAt(0).toUpperCase() || "@"; }, { once: true });
-        picEl.append(img);
-      } else if (name) picEl.textContent = name.charAt(0).toUpperCase();
-      else picEl.innerHTML = PERSON;
-    }
+    const place = (india ? [form.city.value, form.state.value] : [form.city.value, form.region.value, country.value]).map((x) => (x || "").trim()).filter(Boolean).join(", ");
+    const niches = $$("input[name=niches]:checked", form).map((x) => x.value).join(", ");
+
+    const picEl = el("span", "join__igc-pic"), initial = ((name || handle).charAt(0) || "@").toUpperCase();
+    if (pic) {
+      const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = pic;
+      // a broken picture falls back to the initial (no inline onerror: the CSP blocks it)
+      img.addEventListener("error", () => { picEl.textContent = initial; }, { once: true });
+      picEl.append(img);
+    } else picEl.textContent = initial;
+    const ring = el("span", "join__igc-ring"); ring.append(picEl);
+    const stats = el("dl", "join__igc-stats");
+    [["posts", j.media_count], ["followers", j.followers]].forEach(([k, v]) => {
+      if (typeof v !== "number") return;
+      const row = el("div"); row.append(el("dt", "", k), el("dd", "", igfmt(v))); stats.append(row);
+    });
+    const top = el("div", "join__igc-top"); top.append(ring, stats);
+    const bio = el("div", "join__igc-bio");
+    if (name) bio.append(el("b", "", name));
+    if (niches) bio.append(el("span", "join__igc-cat", niches));
+    if (place) bio.append(el("span", "", place));
+    const box = el("div", "join__igc"); box.append(el("p", "join__igc-user", handle), top);
+    if (bio.children.length) box.append(bio);
+    const note = el("p", "join__card-note", (pic ? "Brands will see your name, photo and followers like this." : "Instagram has no profile picture for you. Add a photo below.") + " Not you? Change the username above.");
+    card.replaceChildren(el("p", "join__card-ask", "Is this you?"), box, note);
+    card.hidden = false;
   };
-  form.addEventListener("input", drawCard);
-  form.addEventListener("change", drawCard);
   const syncManual = () => {
     manual.hidden = ig.state !== "error";
     photoField.hidden = !(ig.state === "error" || (ig.state === "found" && !(ig.data && ig.data.picture)));
@@ -427,7 +402,7 @@
       if (raw.trim()) setErr(handleField, true, isPostLink(raw) ? "That's a link to a post. Paste your profile link, or type your handle." : null);
       return;
     }
-    if (raw.trim() !== "@" + h) form.handle.value = "@" + h; // show exactly what we'll use
+    if (raw.trim() !== h) form.handle.value = h; // show exactly what we'll use (no "@": the box asks for the username)
     setErr(handleField, false, null);
     if (!READY) { ig.state = "error"; syncManual(); return; }
     try {
@@ -474,7 +449,7 @@
   form.handle.addEventListener("input", () => { if (normHandle(form.handle.value) !== ig.handle) { ig = { state: "", handle: "", data: null }; igSay("", ""); syncManual(); } });
   handleIg.addEventListener("click", (e) => {
     if (!e.target.closest("[data-show-switch]")) return;
-    const help = $("#switchHelp"); help.open = true; help.scrollIntoView({ block: "center" }); $("summary", help).focus();
+    const help = $("#switchHelp"); help.open = true; $("summary", help).focus({ preventScroll: true }); help.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
   /* ---------- photo (only when Instagram can't give us one) ---------- */
@@ -515,7 +490,7 @@
       $$("input[name=niches]", form).forEach((x) => { x.checked = (d.niches || []).includes(x.value); });
     }
   } catch { /* ignore a broken draft */ }
-  syncCountry(); syncNiches(); drawCard();
+  syncCountry(); syncNiches();
   // a restored handle is NOT looked up now: lookups happen only when the creator reaches the Instagram step
   form.addEventListener("input", saveDraft);
   form.addEventListener("change", saveDraft);
@@ -633,14 +608,13 @@
     $("#joinNextLabel").textContent = nextLabel(n);
     say(status, "");
     if (push) history.pushState({ joinStep: n }, "", n > 1 ? `#step-${n}` : location.pathname + location.search);
-    // bring the top of the form into view if it has scrolled away (the first screen is long on phones)
-    // (from the welcome screen: start at the top, with the headline and the card, as a first visit always did)
-    const top = form.getBoundingClientRect().top;
+    if (flow) flow.dataset.step = n;   // phones: the picture behind the form is a thinner band on the long Instagram step
+    // each step starts at the top of the page, with the picture (from the welcome screen: at once)
     if (fromWelcome) toTop();
-    else if (top < 70 || top > innerHeight * 0.6) scrollTo({ top: scrollY + top - 90, behavior: reduceMotion ? "auto" : "smooth" });
+    else if (scrollY > 0) scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     if (focus) $(`#st${n}`).focus({ preventScroll: true });
     if (n === STEPS) {
-      renderCard();   // city and niches may have changed since the lookup
+      renderCard();   // city and niches may have changed since the lookup (they show on "Is this you?")
       if (normHandle(form.handle.value) && !ig.state) lookupHandle();   // a handle restored from the draft
     }
     core.log("form.step.view", { step: n, variant: VARIANT });
@@ -743,7 +717,7 @@
       core.log("form.step.view", { step: STEPS + 1, variant: VARIANT });   // the "You're in" screen
       core.flush();
       form.hidden = true;
-      $(".join__intro").hidden = true; $(".join").classList.add("is-done");   // no sign-up pitch above "You're in."
+      $(".join__art").hidden = true; $(".join").classList.add("is-done");   // "You're in." gets the whole width
       const done = $("#joinDone"); done.hidden = false; done.focus();
       done.scrollIntoView({ block: "start" });
       paintStrength();
