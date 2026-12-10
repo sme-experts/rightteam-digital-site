@@ -1,4 +1,5 @@
 /* Creator join form (join.html), v3: private details first, Instagram last, in 3 steps.
+   Step 0 Welcome: a picture, the promise and one button; skipped when a draft is saved (Back on step 1 returns to it).
    Step 1 Contact: WhatsApp, country + state/region + city.
    Step 2 Your content: niches, rate band, date of birth.
    Step 3 Instagram: handle, a preview of the profile as brands will see it, consent, Join.
@@ -7,6 +8,7 @@
      found      -> "Is this you?"; name, followers, bio and top posts come from Instagram.
                    The picture is saved into our storage right after Join (action "picture").
      not_found  -> short message; joining is blocked
+     slow_down  -> too many checks from this device or network: "try again in N"; joining is blocked
      no answer  -> they type name + followers and upload a photo instead
    After Join: optional details, saved with a secret join_creator() returned. The secret lives only
    in this page's memory, for 2 hours: closing the tab ends it.
@@ -26,7 +28,7 @@
   const READY = !!(API && KEY);
   const DRAFT = "rt-join-draft-v3";
   const CONSENT_VERSION = "2026-12b";
-  const VARIANT = "steps3b";    // form version on every event; Form health counts only the current one (20261215000000_form_health_steps3b.sql)
+  const VARIANT = "welcome1";   // form version on every event; Form health counts only the current one (20261217000000_form_health_welcome1.sql)
   const MAX_LANGS = 20;            // the server keeps up to 20
   const core = window.RTCore || { flags: Promise.resolve({}), log() {}, flush() {} };
   const t0 = Date.now();
@@ -299,6 +301,16 @@
     if (!r.ok) { const e = new Error((j && j.message) || "Request failed"); e.hint = j && j.hint; throw e; }
     return j;
   }
+  // a random id for this browser, so the Instagram check can limit each device fairly (many phones can
+  // share one IP on mobile networks). Not linked to the person; the server only keeps it hashed.
+  const DEVICE_KEY = "rt-device";
+  const deviceId = (() => {
+    try {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!/^[0-9a-f-]{36}$/i.test(id || "")) { id = crypto.randomUUID(); localStorage.setItem(DEVICE_KEY, id); }
+      return id;
+    } catch { return null; }   // private mode: the IP limit still applies
+  })();
   const igCall = (body, opts = {}) => fetch(`${API}/functions/v1/instagram`,
     { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), ...opts });
   async function upload(blob, hint = "photo") {
@@ -332,7 +344,7 @@
 
   /* ---------- Instagram lookup (the last section) ---------- */
   const handleField = $("#handleField"), handleIg = $("#handleIg"), manual = $("#igManual"), photoField = $("#photoField");
-  // ig.state: "" (not checked) | "found" | "not_found" | "error" | "taken"
+  // ig.state: "" (not checked) | "found" | "not_found" | "error" | "taken" | "wait" (too many checks: try later)
   let ig = { state: "", handle: "", data: null }, igSeq = 0, photoBlob = null;
   const igSay = (cls, html) => { handleIg.className = `join__ig ${cls}`; handleIg.innerHTML = html; handleIg.hidden = !html; };
   const card = $("#profileCard");
@@ -405,6 +417,8 @@
   const NOT_FOUND = (h) => `<div>We couldn't find <b>@${escT(h)}</b>. Check the spelling, or switch to a Creator or Business account
     (<button type="button" class="join__link" data-show-switch>how</button>), then press <b>Check</b>. Your other answers are saved.</div>`;
   const SERVER_DOWN = `<div><b>Instagram isn't responding right now.</b> Add your name, follower count and a photo below, and carry on.</div>`;
+  const waitText = (sec) => (sec < 60 ? `${sec} seconds` : `${Math.ceil(sec / 60)} minute${Math.ceil(sec / 60) > 1 ? "s" : ""}`);
+  const SLOW_DOWN = (sec) => `<div><b>You've checked a lot just now.</b> Try again in ${waitText(sec)}. Your other answers are saved.</div>`;
 
   async function lookupHandle() {
     const raw = form.handle.value, h = normHandle(raw), seq = ++igSeq;
@@ -430,7 +444,7 @@
     if ((await core.flags).join_ig_lookup !== false) {
       igSay("is-wait", "Looking you up on Instagram…");
       const igT = Date.now();
-      try { j = await (await igCall({ action: "check", handle: h })).json().catch(() => null); }
+      try { j = await (await igCall({ action: "check", handle: h, device: deviceId })).json().catch(() => null); }
       catch { /* network: handled as "Instagram isn't responding" */ }
       if (seq !== igSeq) return;
       core.log("ig.lookup.result", { status: (j && j.status) || "error", ms: Date.now() - igT, variant: VARIANT });
@@ -443,6 +457,11 @@
       ig = { state: "not_found", handle: h, data: null };
       igSay("is-warn", NOT_FOUND(h));
       setErr(handleField, true, "We couldn't find this account on Instagram.");
+    } else if (j && j.status === "slow_down") {
+      // too many checks from this device or network: wait, then Check again (joining stays blocked until then)
+      ig = { state: "wait", handle: h, data: null };
+      igSay("is-warn", SLOW_DOWN(Math.max(1, Math.round(Number(j.retry_after) || 60))));
+      setErr(handleField, true, "Wait a moment, then press Check.");
     } else {
       ig = { state: "error", handle: h, data: null };
       igSay("is-warn", SERVER_DOWN);
@@ -509,8 +528,14 @@
   form.addEventListener("input", clearOnEdit);
   form.addEventListener("change", clearOnEdit);
   $$(".field", form).concat($$(".field", $("#moreForm"))).forEach((f) => setErr(f, false));   // link hints to their boxes
+  /* ---------- welcome screen (step 0): new visitors see it first; someone with a saved draft already said yes once,
+     so they go straight to the form. join.html shows the welcome and hides the form until this runs. ---------- */
+  const welcome = $("#joinWelcome"), flow = $("#joinFlow");
+  const atWelcome = !!welcome && !restored;
+  const showWelcome = (on) => { if (welcome) welcome.hidden = !on; if (flow) flow.hidden = on; };
+  showWelcome(atWelcome);
   core.log("form.view", { restored, variant: VARIANT });
-  core.log("form.step.view", { step: 1, variant: VARIANT });
+  core.log("form.step.view", { step: atWelcome ? 0 : 1, variant: VARIANT });
 
   /* ---------- validation ---------- */
   const checks = () => {
@@ -523,8 +548,9 @@
       ["niches", "[data-required=niches]", () => $$("input[name=niches]:checked", form).length > 0],
       ["rates", "[data-required=rates]", () => !!$("input[name=rate_band]:checked", form)],
       ["date_of_birth", "#dobField", () => dobMsg() === "", () => dobMsg()],
-      ["handle", "#handleField", () => /^[a-z0-9._]{1,30}$/.test(normHandle(f.handle.value)) && ig.state !== "not_found" && ig.state !== "taken",
-        () => (ig.state === "not_found" ? "We couldn't find this account on Instagram." : ig.state === "taken" ? "This handle is already registered. Message us on Instagram to update your profile." : null)],
+      ["handle", "#handleField", () => /^[a-z0-9._]{1,30}$/.test(normHandle(f.handle.value)) && !["not_found", "taken", "wait"].includes(ig.state),
+        () => (ig.state === "not_found" ? "We couldn't find this account on Instagram." : ig.state === "taken" ? "This handle is already registered. Message us on Instagram to update your profile."
+          : ig.state === "wait" ? "Wait a moment, then press Check." : null)],
       ["name", "#nameField", () => !visible(f.name) || f.name.value.trim().length >= 2],
       ["ig_followers", "#igFollowersField", () => !visible(f.ig_followers) || parseCount(f.ig_followers.value) > 0],
       ["photo", "#photoField", () => !visible(photoIn) || !!photoBlob],
@@ -582,10 +608,23 @@
   });
   /* ---------- steps ---------- */
   const STEPS = 3, sections = $$(".join-step", form), bar = $$(".join__steps-bar li", form), back = $("#joinBack");
-  let step = 1, reached = 1;
+  let step = atWelcome ? 0 : 1, reached = 1;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nextLabel = (n) => (n === STEPS ? "Join" : n === 1 ? "Continue to your content" : "Continue to Instagram");
+  // the steps place the page themselves: the browser's own scroll memory would leave Back halfway down
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const toTop = () => { if (window.RT_lenis) RT_lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0); };
   function showStep(n, { push = true, focus = true } = {}) {
+    const fromWelcome = step === 0;
+    showWelcome(n === 0);
+    if (n === 0) {   // back to the welcome screen (the phone's back button from step 1)
+      step = 0;
+      if (push) history.pushState({ joinStep: 0 }, "", location.pathname + location.search);
+      toTop();
+      if (focus) $("#welcomeTitle").focus({ preventScroll: true });
+      core.log("form.step.view", { step: 0, variant: VARIANT });
+      return;
+    }
     step = n; reached = Math.max(reached, n);
     sections.forEach((sec) => { sec.hidden = +sec.dataset.step !== n; });
     $("#stepCount").textContent = `Step ${n} of ${STEPS}`;
@@ -595,8 +634,10 @@
     say(status, "");
     if (push) history.pushState({ joinStep: n }, "", n > 1 ? `#step-${n}` : location.pathname + location.search);
     // bring the top of the form into view if it has scrolled away (the first screen is long on phones)
+    // (from the welcome screen: start at the top, with the headline and the card, as a first visit always did)
     const top = form.getBoundingClientRect().top;
-    if (top < 70 || top > innerHeight * 0.6) scrollTo({ top: scrollY + top - 90, behavior: reduceMotion ? "auto" : "smooth" });
+    if (fromWelcome) toTop();
+    else if (top < 70 || top > innerHeight * 0.6) scrollTo({ top: scrollY + top - 90, behavior: reduceMotion ? "auto" : "smooth" });
     if (focus) $(`#st${n}`).focus({ preventScroll: true });
     if (n === STEPS) {
       renderCard();   // city and niches may have changed since the lookup
@@ -608,10 +649,11 @@
   // the phone's back button moves between steps instead of leaving the page
   addEventListener("popstate", (e) => {
     if (form.hidden) return;
-    const n = (e.state && e.state.joinStep) || 1;
+    const n = e.state && Number.isInteger(e.state.joinStep) ? e.state.joinStep : 1;
     showStep(Math.min(n, reached), { push: false });
   });
-  history.replaceState({ joinStep: 1 }, "", location.pathname + location.search);
+  history.replaceState({ joinStep: atWelcome ? 0 : 1 }, "", location.pathname + location.search);
+  if (welcome) $("#welcomeGo").addEventListener("click", () => showStep(1));
 
   addEventListener("pagehide", () => {
     if (touched && !finished) { core.log("form.abandon", { step, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }
@@ -685,7 +727,7 @@
     try {
       if (pending.size) { say(status, "Getting your photo ready…", "busy"); await settle(); }
       // make sure the handle has been looked up before deciding what's required
-      if (normHandle(form.handle.value) && (normHandle(form.handle.value) !== ig.handle || !ig.state)) { say(status, "Checking your Instagram…", "busy"); await lookupHandle(); }
+      if (normHandle(form.handle.value) && (normHandle(form.handle.value) !== ig.handle || !ig.state || ig.state === "wait")) { say(status, "Checking your Instagram…", "busy"); await lookupHandle(); }
       say(status, "");
       if (!validate()) return;
       if (!READY) { say(status, "Registration isn't connected yet. Please try again later.", "error"); return; }

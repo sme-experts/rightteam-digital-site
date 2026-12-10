@@ -30,11 +30,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=58">
+  <link rel="stylesheet" href="assets/css/site.css?v=59">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
-  <section class="sheet page-hero">
+  <!-- welcome: the first screen, before step 1. join.js opens the form on "Build my creator card";
+       a saved draft goes straight to the form. Picture: AI illustration, 3 sizes (assets/img/join-crowd-v1-*). -->
+  <section class="sheet join-welcome" id="joinWelcome" aria-labelledby="welcomeTitle">
+    <div class="join-welcome__art">
+      <img src="assets/img/join-crowd-v1-720.webp"
+           srcset="assets/img/join-crowd-v1-480.webp 480w, assets/img/join-crowd-v1-720.webp 720w, assets/img/join-crowd-v1-1122.webp 1122w"
+           sizes="(min-width: 861px) 50vw, 100vw" width="1122" height="1022" fetchpriority="high" decoding="async"
+           alt="Illustration of young Indian creators: one filming on a phone, one holding a plate of food, one taking a selfie in a saree, others with a ring light, a camera and a podcast microphone.">
+    </div>
+    <div class="join-welcome__copy">
+      <p class="join-welcome__eyebrow">Join our creator network</p>
+      <h1 class="display h-lg" id="welcomeTitle" tabindex="-1">Get paid brand campaigns</h1>
+      <p class="lede">Build your creator card in 3 short steps. Brands pick creators from it.</p>
+      <button class="btn btn--ink join-welcome__go" type="button" id="welcomeGo">Build my creator card <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
+      <p class="join-welcome__note">Free to join. Our team replies within 3 working days.</p>
+    </div>
+  </section>
+  <section class="sheet page-hero" id="joinFlow" hidden>
     <div class="wrap form-wrap join">
       <aside class="join__intro">
         <h1 class="display h-lg">Get paid brand campaigns</h1>
@@ -256,6 +273,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=43"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=18"></script>
+<script src="assets/js/join.js?v=20"></script>
 </body>
 </html>

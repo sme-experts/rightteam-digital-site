@@ -1334,3 +1334,52 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 @media (prefers-reduced-motion: reduce) { .join__profile-stats dd.is-new { animation: none; } }
 /* after Join: "You're in." gets the whole width */
 .join.is-done { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+
+/* ---------- join: the welcome screen before step 1 (join.html #joinWelcome, join.js) ---------- */
+/* .page-hero and this sheet set display, so [hidden] needs saying again */
+body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none; }
+.join-welcome {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: center; gap: clamp(24px, 4vw, 64px);
+  min-height: calc(100svh - var(--frame) * 2); padding-top: 120px;
+}
+.join-welcome__art img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }   /* the picture's white melts into the page */
+/* the crowd is cut at the waist: fade that edge into the page instead of a hard line */
+.join-welcome__art img { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 82%, transparent); }
+.join-welcome__copy { display: grid; gap: 16px; justify-items: start; }
+.join-welcome__eyebrow { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.join-welcome__copy .h-lg { margin: 0; max-width: 12ch; }
+.join-welcome__copy .lede { margin: -4px 0 4px; }
+.join-welcome__go { min-height: 56px; }
+.join-welcome__note { margin: 0; font-size: 0.88rem; color: var(--muted); }
+/* arrives once: the crowd rises, the words follow */
+.join-welcome__art img { animation: jw-rise .8s var(--ease) both; }
+.join-welcome__copy > * { animation: jw-in .6s var(--ease) both; }
+.join-welcome__copy > :nth-child(2) { animation-delay: .08s; }
+.join-welcome__copy > :nth-child(3) { animation-delay: .14s; }
+.join-welcome__copy > :nth-child(n+4) { animation-delay: .2s; }
+@keyframes jw-rise { from { opacity: 0; transform: translateY(28px) scale(.98); } }
+@keyframes jw-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .join-welcome__art img, .join-welcome__copy > * { animation: none; } }
+
+/* phones: one screen. The picture fills what the words leave, anchored at the faces; the button sits low, in thumb reach */
+@media (max-width: 860px) {
+  .join-welcome {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 18px;
+    height: calc(100svh - var(--frame) * 2); min-height: 540px;
+    padding-top: 64px; padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .join-welcome__art { position: relative; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
+  .join-welcome__art img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .join-welcome__copy { gap: 10px; justify-items: stretch; }
+  .join-welcome__copy .h-lg { font-size: clamp(1.9rem, 8.6vw, 2.4rem); }
+  .join-welcome__copy .lede { font-size: 0.98rem; margin: -2px 0 6px; }
+  .join-welcome__go { justify-content: center; }
+  .join-welcome__note { text-align: center; font-size: 0.84rem; }
+}
+@media (max-width: 860px) and (max-height: 680px) {
+  .join-welcome { gap: 12px; padding-top: 58px; }
+  .join-welcome__copy { gap: 8px; }
+  .join-welcome__copy .h-lg { font-size: 1.75rem; }
+  .join-welcome__copy .lede { font-size: 0.92rem; }
+}
+#welcomeTitle { outline: none; }   /* focused by the phone back button, for screen readers */
