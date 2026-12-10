@@ -6,6 +6,9 @@ favicon.ico are served. Everything else (supabase/seed with creators' contact de
 .git, tools, docs ...) answers 404, and the server only listens on this computer.
 
     python -I tools/dev_server.py [port]      (default 5510; .claude/launch.json uses it)
+    python -I tools/dev_server.py 5511 --offline
+        adds a policy that lets pages talk only to this server, so a preview of /join or /admin
+        sends nothing to Supabase (no events, no lookups, no sign-ups). For looking at layouts.
 """
 import http.server, re, sys
 from pathlib import Path
@@ -13,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = re.findall(r'^\s*Header always set ([\w-]+) "(.*?)"\s*(?:"expr=.*")?$', (ROOT / ".htaccess").read_text(encoding="utf-8"), re.M)
 SKIP = {"Strict-Transport-Security"}  # localhost is plain http
+OFFLINE = "--offline" in sys.argv[1:]
 # same rule as the allowlist in .htaccess; hidden files (.DS_Store ...) are refused too
 PUBLIC = re.compile(r"^/(?:|[A-Za-z0-9_-]+\.html|robots\.txt|sitemap\.xml|favicon\.ico|assets/(?:[^/.][^/]*/)*[^/.][^/]*)$")
 
@@ -26,6 +30,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         for name, value in HEADERS:
             if name not in SKIP:
                 self.send_header(name, value.replace("upgrade-insecure-requests", "").rstrip("; "))
+        if OFFLINE:  # a second policy only narrows the first: fetch, beacons and form posts stay on this computer
+            self.send_header("Content-Security-Policy", "connect-src 'self'; form-action 'self'")
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
@@ -74,6 +80,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 5510
-    print(f"Serving {ROOT} on http://localhost:{port} (this computer only; clean URLs + .htaccess headers)")
+    nums = [a for a in sys.argv[1:] if a.isdigit()]
+    port = int(nums[0]) if nums else 5510
+    print(f"Serving {ROOT} on http://localhost:{port} (this computer only; clean URLs + .htaccess headers"
+          + ("; offline: nothing reaches Supabase)" if OFFLINE else ")"))
     http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

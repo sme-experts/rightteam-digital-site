@@ -13,17 +13,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=56">
+  <link rel="stylesheet" href="assets/css/site.css?v=57">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
   <section class="sheet page-hero">
     <div class="wrap form-wrap join">
       <aside class="join__intro">
-        <h1 class="display h-lg">Join our creator network.</h1>
-        <p class="lede">One short form, about a minute. We message you on WhatsApp when a brand campaign fits your audience.</p>
+        <h1 class="display h-lg">Get paid brand campaigns</h1>
+        <p class="lede">Build your creator card in 3 short steps. Brands pick creators from it.</p>
+
+        <!-- the creator card: fills in as they answer (join.js drawCard); step 3 completes it from Instagram -->
+        <div class="join__profile" id="creatorCard" role="group" aria-label="Your creator card, as brands will see it">
+          <p class="join__profile-label"><span aria-hidden="true"></span>Your card, as brands see it</p>
+          <div class="join__profile-who">
+            <span class="join__profile-pic is-empty" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg></span>
+            <div><b class="join__profile-name is-empty"><span class="join__profile-slot"></span><span class="sr-only">Your name</span></b><span class="join__profile-handle">From your Instagram, in step 3</span></div>
+          </div>
+          <dl class="join__profile-stats">
+            <div><dt>Based in</dt><dd class="is-empty" data-profile="place">Your city</dd></div>
+            <div><dt>Niche</dt><dd class="is-empty" data-profile="niche">Step 2</dd></div>
+            <div><dt>Followers</dt><dd class="is-empty" data-profile="followers">Step 3</dd></div>
+          </dl>
+        </div>
+
         <div class="join__need">
-          <p><b>You'll need</b></p>
+          <p class="join__need-short">You need a <b>Creator</b> or <b>Business</b> Instagram account.</p>
+          <p class="join__need-head"><b>You'll need</b></p>
           <ul>
             <li>A <b>Creator</b> or <b>Business</b> Instagram account</li>
             <li>Your WhatsApp number</li>
@@ -59,7 +75,7 @@
         </div>
 
         <section class="join-step" data-step="1" aria-labelledby="st1">
-          <h2 class="join-step__title" id="st1" tabindex="-1">How do we reach you? <small class="join__lock">🔒 Your WhatsApp number stays with our team</small></h2>
+          <h2 class="join-step__title" id="st1" tabindex="-1">Where can we reach you? <small class="join__lock"><svg class="join__lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only our team sees your number. Brands never do.</small></h2>
           <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Pick your country code, then type your number</span>
             <div class="join__phone">
               <div class="join__cc"><span class="join__cc-show" id="ccShow" aria-hidden="true">+91</span><select id="j-cc" name="wa_cc" aria-label="Country code"></select></div>
@@ -67,16 +83,23 @@
             </div>
             <span class="form-error" data-msg="Enter your WhatsApp number.">Enter your WhatsApp number.</span></div>
 
-          <div class="field" id="countryField"><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
-          <div class="field-row">
-            <div class="field" id="stateField"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
-            <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" data-allow="name" maxlength="60" autocomplete="address-level1"></div>
-            <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" data-allow="name" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
+          <!-- where they're based: India is assumed; "Live elsewhere?" opens the country list -->
+          <div class="join__where" role="group" aria-labelledby="whereTitle">
+            <p class="join__where-title" id="whereTitle">Where are you based?</p>
+            <div class="field" id="countryField" hidden><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
+            <div class="field-row">
+              <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" data-allow="name" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
+              <div class="field" id="stateField"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
+              <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" data-allow="name" maxlength="60" autocomplete="address-level1"></div>
+            </div>
+            <p class="join__country-note" id="countryNote">In India. <button type="button" class="join__link" id="countryOpen" aria-controls="countryField" aria-expanded="false">Live elsewhere?</button></p>
           </div>
+
+          <p class="join__reassure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Free to join.</b> Our team replies within 3 working days.</span></p>
         </section>
 
         <section class="join-step" data-step="2" aria-labelledby="st2" hidden>
-          <h2 class="join-step__title" id="st2" tabindex="-1">Your content <small class="join__lock">🔒 Your rate and birth date stay with our team</small></h2>
+          <h2 class="join-step__title" id="st2" tabindex="-1">Your content <small class="join__lock"><svg class="join__lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only our team sees your rate and birth date.</small></h2>
           <fieldset class="field" data-required="niches"><legend>Your niche</legend><span class="hint" id="nicheCount" aria-live="polite">Pick up to 3</span><div class="choice-grid" data-chips="niches" data-max="3"></div><span class="form-error">Pick at least one niche.</span></fieldset>
 
           <fieldset class="field" data-required="rates"><legend>Your usual rate for one reel</legend><span class="hint">A rough range is fine, or the equivalent in your currency. We never share it.</span><div class="choice-grid" data-radios="bands"></div><span class="form-error">Choose your usual rate.</span></fieldset>
@@ -129,7 +152,7 @@
         <div class="form-status" id="joinStatus" role="status" aria-live="polite"></div>
         <div class="join__nav">
           <button class="btn btn--ghost" type="button" id="joinBack" hidden>Back</button>
-          <button class="btn btn--ink" type="submit" id="joinNext"><span id="joinNextLabel">Next</span> <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
+          <button class="btn btn--ink" type="submit" id="joinNext"><span id="joinNextLabel">Continue to your content</span> <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
         </div>
       </form>
 
@@ -216,6 +239,6 @@
 <script src="assets/js/content.js?v=41"></script>
 <script src="assets/js/site.js?v=43"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=17"></script>
+<script src="assets/js/join.js?v=18"></script>
 </body>
 </html>

@@ -1238,5 +1238,98 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
   .join__need ul { gap: 2px; }
   .join__need > p { margin-bottom: 4px; }
 }
+/* ---------- join v3: the creator card, a flat form on phones, Continue in reach ----------
+   The card brands will see is on screen from step 1 and fills in as the creator answers (join.js drawCard).
+   It is the one bold thing on the page; everything around it stays quiet. */
+.join__profile { position: relative; overflow: hidden; display: grid; gap: 14px; padding: 18px; border-radius: var(--r-card); background: var(--brand); color: #fff; box-shadow: var(--shadow-float); }
+.join__profile::after { content: ""; position: absolute; right: -70px; top: -80px; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 40% 40%, rgba(212, 243, 107, .5), rgba(195, 227, 255, .16) 55%, transparent 70%); }
+.join__profile-label { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.join__profile-label span { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+.join__profile-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.join__profile-who > div { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.join__profile-pic { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: var(--lime); color: var(--brand); font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; box-shadow: 0 0 0 3px var(--lime); }
+.join__profile-pic img { width: 100%; height: 100%; object-fit: cover; }
+.join__profile-pic.is-empty { background: rgba(255, 255, 255, .08); box-shadow: none; border: 1.5px dashed rgba(255, 255, 255, .4); }
+.join__profile-pic svg { width: 24px; height: 24px; fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.8; stroke-linecap: round; }
+.join__profile-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.join__profile-slot { display: block; width: 62%; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .16); }
+.join__profile-handle { font-size: 0.86rem; color: rgba(255, 255, 255, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.join__profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.join__profile-stats dt { font-size: 0.75rem; color: rgba(255, 255, 255, .65); }
+.join__profile-stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.join__profile-stats dd.is-empty { color: rgba(255, 255, 255, .4); }
+.join__profile-stats dd[data-profile="niche"] { white-space: normal; line-height: 1.2; }   /* "Fashion & Beauty +1" wraps rather than cuts */
+.join__profile-stats dd.is-new { animation: join-filled .5s var(--ease); }
+.join__profile-stats dd:not(.is-empty) { color: var(--lime); }
+@keyframes join-filled { from { transform: translateY(6px); opacity: 0; } }
+
+/* the privacy line: a drawn lock, not an emoji */
+.join__lock { display: inline-flex; align-items: center; gap: 6px; }
+.join__lock-icon { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* where they're based: one row, India assumed */
+.join__where { display: grid; gap: 10px; }
+.join__where-title { margin: 0; font-weight: 700; }
+.join__where .field label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.join__country-note { margin: -2px 0 0; font-size: 0.88rem; color: var(--muted); }
+.join__country-note .join__link { min-height: 32px; }
+.join__reassure { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+.join__reassure b { color: var(--ink); }
+.join__reassure svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* desktop: the card sits beside the form, so step 3's "Is this you?" points at it instead of drawing it twice */
+@media (min-width: 861px) { #profileCard .join__card-box { display: none; } }
+.join__where .field-row { align-items: start; }
+
+/* phones: one column, no box around the form, the card under the headline, Continue full width at the bottom */
+.join__need-short { display: none; }
+@media (max-width: 860px) {
+  body[data-page="join"] .page-hero { padding-top: 68px; gap: 16px; }
+  body[data-page="join"] .join__intro { gap: 12px; }
+  body[data-page="join"] .join__intro .h-lg { font-size: clamp(1.9rem, 8.6vw, 2.4rem); max-width: 12ch; }
+  body[data-page="join"] .join__intro .lede { font-size: 0.98rem; margin: -4px 0 0; }
+  .join__need-head, .join__need ul { display: none; }
+  .join__need { padding: 0; border: 0; background: none; font-size: 0.9rem; }
+  .join__need .join__need-short { display: block; margin: 0; }
+  .join__need .join__switch { margin-top: 2px; }
+  /* the form sits on the page itself: no white card inside the grey one */
+  body[data-page="join"] .join__form { gap: 16px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  body[data-page="join"] .join__form .field :is(input, select, textarea), body[data-page="join"] .join__cc,
+  body[data-page="join"] .join__form .choice-grid label { background: var(--card); }
+  body[data-page="join"] .join-step { gap: 14px; }
+  body[data-page="join"] .join-step__title { font-size: 1.35rem; gap: 4px; }
+  body[data-page="join"] .join-step__title small { font-size: 0.82rem; font-weight: 500; letter-spacing: 0; }
+  body[data-page="join"] .join__lock { margin: 0; }
+  /* the bar already names the steps; "Step 1 of 3" stays for screen readers */
+  body[data-page="join"] .join__steps-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body[data-page="join"] .join__steps { gap: 0; }
+  /* the +91 box shows it's a country code */
+  #waField > .hint { display: none; }
+  /* Continue: full width, at the bottom of the screen while the form is on it (sticky, so it stops at the form's end) */
+  body[data-page="join"] .join__nav { position: sticky; bottom: 0; z-index: 5; flex-wrap: nowrap; margin: 0 -2px; padding: 12px 2px calc(8px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgba(247, 248, 245, 0), var(--sheet) 16px); }
+  body[data-page="join"] .join__nav .btn--ink { flex: 1; justify-content: center; margin-left: 0; min-height: 56px; }
+  /* a field or error that gets focus is never hidden behind Continue or the floating header */
+  html:has(body[data-page="join"]) { scroll-padding-bottom: 104px; scroll-padding-top: 90px; }
+}
+/* a short screen (a small phone inside Instagram): the card keeps only its stats row, so the first box stays on screen */
+@media (max-width: 860px) and (max-height: 700px) {
+  body[data-page="join"] .page-hero { gap: 12px; }
+  body[data-page="join"] .join__intro { gap: 10px; }
+  body[data-page="join"] .join__intro .h-lg { font-size: 1.7rem; }
+  body[data-page="join"] .join__intro .lede { font-size: 0.92rem; }
+  .join__profile { padding: 12px 14px; gap: 8px; border-radius: 20px; }
+  .join__profile-who { display: none; }
+  body[data-page="join"] .join__form { gap: 12px; }
+  body[data-page="join"] .join-step { gap: 10px; }
+  body[data-page="join"] .join-step__title { font-size: 1.2rem; }
+  body[data-page="join"] .join-step__title small { font-size: 0.76rem; }
+  body[data-page="join"] .page-hero { padding-top: 60px; }
+  /* the account line waits: step 3 says it again if the lookup fails, and its "how" link opens these steps here */
+  .join__need:not(:has(details[open])) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .join__profile-stats dd.is-new { animation: none; } }
 /* after Join: "You're in." gets the whole width */
 .join.is-done { grid-template-columns: minmax(0, 1fr); max-width: 760px; }

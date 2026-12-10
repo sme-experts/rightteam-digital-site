@@ -26,7 +26,7 @@
   const READY = !!(API && KEY);
   const DRAFT = "rt-join-draft-v3";
   const CONSENT_VERSION = "2026-12b";
-  const VARIANT = "steps3";     // form version on every event; Form health counts only the current one (20261212000000_form_health_current.sql)
+  const VARIANT = "steps3b";    // form version on every event; Form health counts only the current one (20261215000000_form_health_steps3b.sql)
   const MAX_LANGS = 20;            // the server keeps up to 20
   const core = window.RTCore || { flags: Promise.resolve({}), log() {}, flush() {} };
   const t0 = Date.now();
@@ -147,11 +147,17 @@
 
   /* ---------- country: India picks a state, everyone else types a region ---------- */
   const country = form.elements.country, stateField = $("#stateField"), regionField = $("#regionField");
+  const countryField = $("#countryField"), countryNote = $("#countryNote"), countryOpen = $("#countryOpen");
   const syncCountry = () => {
     const india = country.value === "India";
     stateField.hidden = !india; regionField.hidden = india;
+    // India is assumed and the list stays folded; anyone else (or a draft from elsewhere) sees it
+    if (!india) countryField.hidden = false;
+    countryNote.hidden = !countryField.hidden;
+    countryOpen.setAttribute("aria-expanded", String(!countryField.hidden));
   };
   country.addEventListener("change", syncCountry);
+  countryOpen.addEventListener("click", () => { countryField.hidden = false; syncCountry(); country.focus(); });
 
   /* ---------- small helpers ---------- */
   // counts: 12500 / 12.5k / 1.2L / 1.5M
@@ -332,31 +338,65 @@
   const card = $("#profileCard");
   // the creator's profile as brands will see it: Instagram's data plus their own answers from steps 1-2
   const renderCard = () => {
+    drawCard();
     if (ig.state !== "found" || !ig.data) { card.hidden = true; card.innerHTML = ""; return; }
-    const j = ig.data, name = j.name || j.username || ig.handle;
-    const pic = photoBlob && !preview.hidden ? preview.src : /^https:\/\//.test(j.picture || "") ? j.picture : "";
+    // on a phone the card at the top has scrolled away by step 3, so "Is this you?" shows the same card again
+    // (a copy of it; desktop hides the copy, the card sits beside the form)
+    const j = ig.data, hasPic = (photoBlob && !preview.hidden) || /^https:\/\//.test(j.picture || "");
+    const copy = profile.cloneNode(true);
+    copy.removeAttribute("id"); copy.classList.add("join__card-box"); copy.removeAttribute("role"); copy.removeAttribute("aria-label");
+    $$(".is-new", copy).forEach((x) => x.classList.remove("is-new"));
+    const ask = document.createElement("p"); ask.className = "join__card-ask"; ask.textContent = "Is this you?";
+    const note = document.createElement("p"); note.className = "join__card-note";
+    note.textContent = (hasPic ? (matchMedia("(min-width: 861px)").matches ? "Your card on the left is how brands will see you." : "This is how brands will see you.")
+      : "Instagram has no profile picture for you. Add a photo below.") + " Not you? Change the handle above.";
+    card.replaceChildren(ask, copy, note);
+    card.hidden = false;
+    // no inline onerror (the CSP blocks it): a broken picture falls back to the initial
+    const img = $("img", copy);
+    if (img) img.addEventListener("error", () => { img.parentNode.textContent = $(".join__profile-name", copy).textContent.charAt(0).toUpperCase() || "@"; }, { once: true });
+  };
+  // the creator card at the top: drawn from the answers so far; step 3 (Instagram, or the manual
+  // name/followers/photo when Instagram doesn't answer) completes it. Never WhatsApp, birth date or rate.
+  const profile = $("#creatorCard");
+  const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg>';
+  const drawCard = () => {
     const india = country.value === "India";
     const place = [form.city.value.trim(), india ? "" : country.value].filter(Boolean).join(", ");
     const niches = $$("input[name=niches]:checked", form).map((x) => x.value);
-    card.innerHTML = `<p class="join__card-ask">Is this you?</p>
-      <div class="join__card-box">
-        <div class="join__card-who">
-          ${pic ? `<img class="join__card-pic" src="${escT(pic)}" alt="" referrerpolicy="no-referrer">` : ""}
-          <span class="join__card-pic join__card-initial" aria-hidden="true"${pic ? " hidden" : ""}>${escT(name.trim().charAt(0).toUpperCase() || "@")}</span>
-          <div><b class="join__card-name">${escT(name)}</b><span class="join__card-handle">@${escT(j.username || ig.handle)}</span></div>
-        </div>
-        <dl class="join__card-stats">
-          ${typeof j.followers === "number" ? `<div><dt>Followers</dt><dd>${nfmt(j.followers)}</dd></div>` : ""}
-          ${place ? `<div><dt>Based in</dt><dd>${escT(place)}</dd></div>` : ""}
-        </dl>
-        ${niches.length ? `<ul class="join__card-tags">${niches.map((n) => `<li>${escT(n)}</li>`).join("")}</ul>` : ""}
-      </div>
-      <p class="join__card-note">${pic ? "This is how brands will see you." : "Instagram has no profile picture for you. Add a photo below."} Not you? Change the handle above.</p>`;
-    card.hidden = false;
-    // no inline onerror (the CSP blocks it): a broken picture falls back to the initial
-    const img = $("img.join__card-pic", card);
-    if (img) img.addEventListener("error", () => { img.remove(); $(".join__card-initial", card).hidden = false; }, { once: true });
+    const j = ig.state === "found" ? ig.data : null, manualOn = ig.state === "error";
+    const name = j ? (j.name || j.username || ig.handle) : manualOn ? form.elements.name.value.trim() : "";
+    const handle = j ? (j.username || ig.handle) : manualOn ? ig.handle : "";
+    const count = j && typeof j.followers === "number" ? j.followers : manualOn ? parseCount(form.elements.ig_followers.value) : 0;
+    const pic = photoBlob && !preview.hidden ? preview.src : j && /^https:\/\//.test(j.picture || "") ? j.picture : "";
+    const stat = (key, value, empty) => {
+      const dd = $(`[data-profile="${key}"]`, profile), was = dd.classList.contains("is-empty");
+      dd.textContent = value || empty; dd.classList.toggle("is-empty", !value);
+      if (value && was) { dd.classList.remove("is-new"); void dd.offsetWidth; dd.classList.add("is-new"); }   // a small "filled in" moment
+    };
+    stat("place", place, "Your city");
+    stat("niche", niches.length ? niches[0] + (niches.length > 1 ? ` +${niches.length - 1}` : "") : "", "Step 2");
+    stat("followers", count ? nfmt(count) : "", "Step 3");
+    const nameEl = $(".join__profile-name", profile);
+    if (name) { nameEl.textContent = name; nameEl.classList.remove("is-empty"); }
+    else if (!nameEl.classList.contains("is-empty")) { nameEl.innerHTML = '<span class="join__profile-slot"></span><span class="sr-only">Your name</span>'; nameEl.classList.add("is-empty"); }
+    $(".join__profile-handle", profile).textContent = handle ? "@" + handle : "From your Instagram, in step 3";
+    const picEl = $(".join__profile-pic", profile), key = pic || (name ? "initial:" + name.charAt(0) : "");
+    if (picEl.dataset.key !== key) {
+      picEl.dataset.key = key;
+      picEl.classList.toggle("is-empty", !name && !pic);
+      if (pic) {
+        picEl.textContent = "";
+        const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = pic;
+        // a broken picture falls back to the initial (no inline onerror: the CSP blocks it)
+        img.addEventListener("error", () => { picEl.textContent = name.charAt(0).toUpperCase() || "@"; }, { once: true });
+        picEl.append(img);
+      } else if (name) picEl.textContent = name.charAt(0).toUpperCase();
+      else picEl.innerHTML = PERSON;
+    }
   };
+  form.addEventListener("input", drawCard);
+  form.addEventListener("change", drawCard);
   const syncManual = () => {
     manual.hidden = ig.state !== "error";
     photoField.hidden = !(ig.state === "error" || (ig.state === "found" && !(ig.data && ig.data.picture)));
@@ -456,7 +496,7 @@
       $$("input[name=niches]", form).forEach((x) => { x.checked = (d.niches || []).includes(x.value); });
     }
   } catch { /* ignore a broken draft */ }
-  syncCountry(); syncNiches();
+  syncCountry(); syncNiches(); drawCard();
   // a restored handle is NOT looked up now: lookups happen only when the creator reaches the Instagram step
   form.addEventListener("input", saveDraft);
   form.addEventListener("change", saveDraft);
@@ -544,13 +584,14 @@
   const STEPS = 3, sections = $$(".join-step", form), bar = $$(".join__steps-bar li", form), back = $("#joinBack");
   let step = 1, reached = 1;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nextLabel = (n) => (n === STEPS ? "Join" : n === 1 ? "Continue to your content" : "Continue to Instagram");
   function showStep(n, { push = true, focus = true } = {}) {
     step = n; reached = Math.max(reached, n);
     sections.forEach((sec) => { sec.hidden = +sec.dataset.step !== n; });
     $("#stepCount").textContent = `Step ${n} of ${STEPS}`;
     bar.forEach((li, i) => { li.classList.toggle("is-on", i < n); if (i === n - 1) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
     back.hidden = n === 1;
-    $("#joinNextLabel").textContent = n === STEPS ? "Join" : "Next";
+    $("#joinNextLabel").textContent = nextLabel(n);
     say(status, "");
     if (push) history.pushState({ joinStep: n }, "", n > 1 ? `#step-${n}` : location.pathname + location.search);
     // bring the top of the form into view if it has scrolled away (the first screen is long on phones)
@@ -668,7 +709,7 @@
       showServerError(err, status, 1);
     } finally {
       busy = false; busyBtn(next, $("#joinNextLabel"), false);
-      $("#joinNextLabel").textContent = step === STEPS ? "Join" : "Next";   // a server error may have moved back a step
+      $("#joinNextLabel").textContent = nextLabel(step);   // a server error may have moved back a step
     }
   });
 
