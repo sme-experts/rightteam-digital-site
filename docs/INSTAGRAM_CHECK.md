@@ -22,7 +22,7 @@ tells creators how to switch to a free Creator account.
 
 - `supabase/functions/instagram/index.ts`: the only code that talks to Meta. It holds the
   token as a Supabase secret, and the browser never sees it.
-  - **check** (join form): results are cached for 24 h; limits are 30 checks per visitor per hour and 170 per hour across the site. Meta allows about 200 an hour.
+  - **check** (join form): a found profile is reused for 24 h; "not found" is never reused, so someone who just switched to a Creator account can press Check again at once. Limits (`ig_check_gate`, `20261216000000_ig_gate_device.sql`): 10 checks per device in 10 minutes (a random id the form keeps in the browser, stored hashed), 60 per IP an hour (mobile networks share IPs) and 170 an hour across the site. Meta allows about 200 an hour. A device or IP over its limit gets `slow_down` with the seconds to wait, and the form says "Try again in …" (joining stays blocked); only Meta being down or the site limit opens the manual fields.
   - **refresh** (reviewers only): checks up to 25 handles at a time.
   - **cron**: needs the secret header `x-cron-key`.
 - `supabase/migrations/20261202000000_instagram_check.sql`: `ig_lookups` (one result per handle), `ig_watch` (Google Form handles), `ig_check_log` (rate limits). It also adds `public_ig_counts()`, `admin_ig_lookups()`, `admin_ig_watch()` and `admin_set_handle()`. The tables have RLS on and no policies, so only these functions can reach them.

@@ -163,8 +163,9 @@ creator ─► /join ─► Supabase (Postgres + private uploads) ◄─ /admin 
 | `20261212000000_form_health_current.sql` | **Form health counts only the current join form**: steps by name, events tagged with the form version (`steps3`), counted from when it went live. Four forms with different step meanings had been added up ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health)) | ✅ |
 | `20261213000000_daily_registrations.sql` | **Daily registrations** in Form health: a per-day count of website registrations (India time), kept by a trigger and filled in from past registrations; `admin_daily_registrations()` returns the last 30 days. Run once only (not safe to re-run) | ✅ |
 | `20261214000000_form_health_v3.sql` | **Form health v3**: where people stop (left after typing vs without typing), field errors per person, page errors grouped, rejections per quality band ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health)). Safe to re-run | ✅ |
-| `20261215000000_form_health_steps3b.sql` | **Form health counts the new version of the join form** (`steps3b`: the redesign with the creator card that fills in as people answer, shorter phone first screen, Continue always in reach). "Live since" is the first visit to that version. Run it **after** the push. Safe to re-run | ⏳ push, then run it |
-| `20261217000000_form_health_welcome1.sql` | **Form health for the welcome screen** (join.js `welcome1`): the funnel starts at step 0 "Welcome". The site is pushed: run it. Safe to re-run | ⏳ run |
+| `20261215000000_form_health_steps3b.sql` | **Form health counts the new version of the join form** (`steps3b`: the redesign with the creator card that fills in as people answer, shorter phone first screen, Continue always in reach). "Live since" is the first visit to that version. Run it **after** the push. Safe to re-run | ✅ not needed: `20261217000000` replaced it |
+| `20261216000000_ig_gate_device.sql` | **Instagram check limits per device and per IP** (`ig_check_gate`), so "not found" is no longer reused for 10 minutes. Run it, then deploy the `instagram` function, then push. Safe to re-run | ✅ run + deployed 2026-12-10 |
+| `20261217000000_form_health_welcome1.sql` | **Form health for the welcome screen** (join.js `welcome1`): the funnel starts at step 0 "Welcome". The site is pushed: run it. Safe to re-run | ✅ run 2026-12-10 |
 
 > ⚠️ Don't re-run an **older** file after a newer one. `creator_onboarding.sql` and `form_parity.sql` hold older registration functions that would undo the hardening; both now stop with "Stopped: … already live" if you try. `publish_creators.sql` leaves the two-step `is_admin()` alone. To change a function, write a **new** migration with a later date.
 >
@@ -231,8 +232,9 @@ python -c "import re,hashlib,base64;s=open('index.html',encoding='utf-8').read()
 - [x] Input rules + no screenshots: run `20261210000000_input_rules.sql`, then `20261211000000_quality_v2.sql`, then push ([how](docs/ONBOARDING.md#input-rules-december-2026))
 - [x] Form health for the current form only: run `20261212000000_form_health_current.sql`, then push ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
 - [x] Form health v3: run `20261214000000_form_health_v3.sql`, then push ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
-- [ ] Join form `steps3b`: push, then run `20261215000000_form_health_steps3b.sql` ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
-- [ ] Welcome screen on /join is pushed (join.js v20, site.css v59): run `20261217000000_form_health_welcome1.sql` so Form health counts the new version
+- [x] Join form `steps3b`: replaced by the welcome screen; `20261217000000_form_health_welcome1.sql` covers it, no need to run `20261215000000_form_health_steps3b.sql` ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
+- [x] Instagram check limits: run `20261216000000_ig_gate_device.sql`, then `supabase functions deploy instagram --no-verify-jwt`, then push join.js ([details](docs/INSTAGRAM_CHECK.md))
+- [x] Welcome screen on /join is pushed (join.js v20, site.css v59): run `20261217000000_form_health_welcome1.sql` so Form health counts the new version
 - [ ] Instagram Login (ownership check) for creators, planned for mid-December 2026
 - [ ] Security fixes: run `20261204000000_security_fixes.sql`, deploy `cleanup-uploads` and schedule it ([how](docs/ONBOARDING.md#housekeeping-delete-unused-uploads-once-about-5-minutes))
 - [ ] Real contact email, Instagram, LinkedIn and office hours in `content.js`; the phone number is hidden for now

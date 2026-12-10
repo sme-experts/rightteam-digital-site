@@ -1,9 +1,12 @@
 // Instagram check (Supabase Edge Function "instagram").
 // Looks up Instagram handles with Meta's Business Discovery API and stores the result
 // in public.ig_lookups (migrations 20261202000000_instagram_check.sql, 20261208000000_short_form.sql,
-// 20261209000000_join_end.sql).
+// 20261209000000_join_end.sql, 20261216000000_ig_gate_device.sql).
 //
-// POST { action: "check", handle }        anyone (join form). Rate limited, cached (see FRESH_*).
+// POST { action: "check", handle, device } anyone (join form). A found profile is reused for a day;
+//                                          "not found" is never reused (someone may have just switched
+//                                          to a Creator account). Limited per device, per IP and for the
+//                                          whole site (ig_check_gate). device = random id the form keeps.
 // POST { action: "picture", id }          anyone (join form, right after Join). Saves that creator's
 //                                          Instagram picture into our storage; only for a creator who
 //                                          joined in the last hour and has no photo yet.
@@ -16,6 +19,7 @@
 // "check" answers with status:
 //   found       + username, name, followers, media_count, bio, picture (Meta's link, shown on the form)
 //   not_found   no Creator/Business account with that name (misspelt, or a personal account)
+//   slow_down   + retry_after (seconds): this device or IP checked too often; the form asks them to wait
 //   busy / unavailable / invalid    anything else: the form treats these as "Instagram isn't responding"
 //
 // Nothing is copied at lookup time: the picture is saved only after the creator joins
@@ -38,9 +42,9 @@ const SERVICE = Deno.env.get("RT_SERVICE_KEY") || Deno.env.get("SUPABASE_SERVICE
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const ORIGINS = ["https://rightteam.in", "https://www.rightteam.in", "http://localhost:5510"];
 const HANDLE = /^[a-z0-9._]{1,30}$/;
+const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const FRESH_FOUND_MS = 24 * 3600 * 1000;    // follower counts don't need to be fresher than a day
-const FRESH_MISSING_MS = 10 * 60 * 1000;    // short, so someone who just switched to a Creator account can retry
 const PURGE_AFTER_HOURS = 30;               // 24 h of reuse by the form + 6 h for tabs left open
 const PICTURES_PER_RUN = 10;                // the form saves most pictures itself; the job only catches misses
 const META_TIMEOUT_MS = 8000;               // Business Discovery usually answers in 1-2 s
@@ -92,11 +96,15 @@ export const normHandle = (v: unknown) => {
   return s.replace(/^@+/, "").replace(/[/?#].*$/, "").toLowerCase();
 };
 
-async function hashIp(req: Request) {
-  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rt-ig:${CRON}:${ip}`));
+// IPs and device ids are only ever stored hashed (with a secret, so the hash can't be reversed by guessing)
+async function hash(kind: string, value: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${kind}:${CRON}:${value}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
 }
+const hashIp = (req: Request) =>
+  hash("rt-ig", (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim());
+// the form's random device id; anything else (an old cached form, a made-up value) counts as no device
+const hashDevice = (v: unknown) => (typeof v === "string" && DEVICE.test(v) ? hash("rt-ig-dev", v.toLowerCase()) : Promise.resolve(null));
 
 // Averages from the latest posts. Likes can be hidden by the owner: those posts are left out.
 export function stats(followers: number, media: Array<Record<string, unknown>>) {
@@ -188,11 +196,10 @@ const pub = (row: Record<string, unknown>, handle: string): Result => ({
   bio: (row.bio as string) || "", picture: (row.pic_url as string) || "",
 });
 
-// a cached answer is good enough unless it's old
+// a found profile is reused for a day; "not found" is always asked again (they may have just switched)
 export const fresh = (row: Record<string, unknown> | null, now = Date.now()) => {
-  if (!row) return false;
-  const age = now - Date.parse(String(row.checked_at));
-  return age < (row.status === "not_found" ? FRESH_MISSING_MS : FRESH_FOUND_MS);
+  if (!row || row.status !== "found") return false;
+  return now - Date.parse(String(row.checked_at)) < FRESH_FOUND_MS;
 };
 
 // Save one creator's Instagram picture and attach it. If Meta's link has expired and we may
@@ -214,7 +221,8 @@ async function refreshMany(handles: string[], who: string) {
   const out: Result[] = [];
   for (const h of handles) {
     if (!HANDLE.test(h)) { out.push({ handle: h, status: "invalid" }); continue; }
-    if ((await rpc("ig_gate", { p_ip_hash: who, p_public: false })) !== "ok") { out.push({ handle: h, status: "busy" }); break; }
+    const gate = await rpc("ig_check_gate", { p_ip_hash: who, p_device_hash: null, p_public: false });
+    if (!gate || gate.result !== "ok") { out.push({ handle: h, status: "busy" }); break; }
     try { out.push(await lookup(h)); }
     catch (err) {
       const kind = (err as { kind?: string }).kind || "error";
@@ -237,8 +245,11 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
       if (!HANDLE.test(handle)) return json(req, { handle, status: "invalid" }, 400);
       const cached = await rpc("ig_get", { p_handle: handle });
       if (fresh(cached)) return json(req, pub(cached, handle));
-      const gate = await rpc("ig_gate", { p_ip_hash: await hashIp(req), p_public: true });
-      if (gate !== "ok") return json(req, { handle, status: "busy" }, 429);
+      const gate = await rpc("ig_check_gate", { p_ip_hash: await hashIp(req), p_device_hash: await hashDevice(body.device), p_public: true });
+      if (gate && (gate.result === "device" || gate.result === "ip")) {
+        return json(req, { handle, status: "slow_down", retry_after: Number(gate.wait) || 60 }, 429);
+      }
+      if (!gate || gate.result !== "ok") return json(req, { handle, status: "busy" }, 429);
       try { return json(req, await lookup(handle)); }
       catch (err) { console.error(err); return json(req, { handle, status: "unavailable" }, 503); }
     }
