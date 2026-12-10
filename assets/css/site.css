@@ -1297,7 +1297,8 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
   /* the form sits on the page itself: no white card inside the grey one */
   body[data-page="join"] .join__form { gap: 16px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
   body[data-page="join"] .join__form .field :is(input, select, textarea), body[data-page="join"] .join__cc,
-  body[data-page="join"] .join__form .choice-grid label { background: var(--card); }
+  /* only unpicked chips turn white: a picked chip keeps its navy fill (this rule outranks .choice-grid input:checked + label) */
+  body[data-page="join"] .join__form .choice-grid input:not(:checked) + label { background: var(--card); }
   body[data-page="join"] .join-step { gap: 14px; }
   body[data-page="join"] .join-step__title { font-size: 1.35rem; gap: 4px; }
   body[data-page="join"] .join-step__title small { font-size: 0.82rem; font-weight: 500; letter-spacing: 0; }
