@@ -5,62 +5,57 @@
     node tools/og/render.mjs <N>     (Playwright needed once: see render.mjs)
   which writes assets/img/og-join-v<N>.jpg. Bump the number (and the og:image tags in join.html)
   every time: WhatsApp and Instagram keep the old picture for a URL they have seen.
-  The headline and the card sit in the centre 630px square, the part an Instagram DM shows.
-  Every line on it must stay true: no figures, no blue tick (reads as Meta Verified).
+  v2: the welcome screen's crowd (assets/img/join-crowd-v1-1122.webp, the owner's own AI picture) under the headline.
+  The headline and the crowd sit in the centre 630px square, the part an Instagram DM shows; the side notes are extras.
+  Every line on it must stay true: no figures, no blue tick (reads as Meta Verified), no Instagram logo.
 -->
 <html lang="en"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..800&display=block" rel="stylesheet">
 <style>
-:root { --ink:#0f2140; --brand:#0b2e56; --muted:#5d6779; --lime:#d4f36b; --fd:"Bricolage Grotesque", sans-serif; --fb:Manrope, sans-serif; }
+:root { --ink:#0f2140; --brand:#0b2e56; --muted:#5d6779; --lime:#d4f36b; --sheet:#f7f8f5; --fd:"Bricolage Grotesque", sans-serif; --fb:Manrope, sans-serif; }
 * { box-sizing:border-box; margin:0; padding:0; }
 body { font-family:var(--fb); }
-.og { width:1200px; height:630px; position:relative; overflow:hidden; color:#fff;
-  background:radial-gradient(90% 120% at 50% 0%, #15457e 0%, var(--brand) 48%, #081f3b 100%); }
+.og { width:1200px; height:630px; position:relative; overflow:hidden; color:var(--ink); background:var(--sheet); }
+/* a soft glow behind the crowd, the site's lime and sky */
+.og::before { content:""; position:absolute; left:50%; bottom:-260px; width:900px; height:620px; transform:translateX(-50%); border-radius:50%;
+  background:radial-gradient(closest-side, rgba(212,243,107,.55), rgba(191,224,255,.35) 60%, transparent); }
 svg { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; }
 
-.brand { position:absolute; left:56px; top:48px; display:flex; align-items:center; gap:12px; font-family:var(--fd); font-weight:600; font-size:22px; }
-.brand img { width:44px; height:44px; background:#fff; border-radius:50%; }
-.brand span { display:block; font-family:var(--fb); font-size:14px; font-weight:500; color:rgba(255,255,255,.65); margin-top:-2px; }
-.url { position:absolute; right:56px; top:52px; display:inline-flex; align-items:center; gap:10px; border-radius:999px; padding:10px 18px;
-  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); font-size:18px; font-weight:700; }
-.url svg { width:18px; height:18px; stroke-width:2.2; }
+.brand { position:absolute; left:48px; top:40px; display:flex; align-items:center; gap:12px; font-family:var(--fd); font-weight:600; font-size:22px; }
+.brand img { width:44px; height:44px; }
+.brand span { display:block; font-family:var(--fb); font-size:14px; font-weight:500; color:var(--muted); margin-top:-2px; }
+.url { position:absolute; right:48px; top:44px; display:inline-flex; align-items:center; gap:10px; border-radius:999px; padding:10px 20px;
+  background:var(--brand); color:#fff; font-size:18px; font-weight:700; }
+.url svg { width:18px; height:18px; stroke-width:2.2; color:var(--lime); }
 .url b { color:var(--lime); }
-h1 { position:absolute; left:0; right:0; top:126px; text-align:center; font-family:var(--fd); font-weight:500; font-size:50px; letter-spacing:-.03em; line-height:.98; }
+h1 { position:absolute; left:0; right:0; top:104px; text-align:center; font-family:var(--fd); font-weight:600; font-size:56px; letter-spacing:-.035em; line-height:1; }
+.sub { position:absolute; left:0; right:0; top:176px; text-align:center; font-size:22px; font-weight:600; color:var(--muted); }
 
-/* the creator card, as the form draws it */
-.cc { position:absolute; left:315px; top:208px; width:570px; overflow:hidden; display:grid; gap:22px; padding:28px 30px; border-radius:30px;
-  background:#fff; color:var(--ink); box-shadow:0 40px 80px -30px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.12); }
-.cc::after { content:""; position:absolute; right:-90px; top:-110px; width:330px; height:330px; border-radius:50%;
-  background:radial-gradient(circle at 40% 40%, rgba(212,243,107,.6), rgba(195,227,255,.3) 55%, transparent 70%); }
-.cc-label { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:600; color:var(--muted); }
-.cc-label i { width:9px; height:9px; border-radius:50%; background:var(--lime); }
-.cc-who { display:flex; align-items:center; gap:18px; }
-.cc-pic { flex:none; width:78px; height:78px; border-radius:50%; display:grid; place-items:center; background:var(--brand); color:var(--lime);
-  font-family:var(--fd); font-weight:700; font-size:34px; box-shadow:0 0 0 4px var(--lime); }
-.cc-name { font-family:var(--fd); font-weight:600; font-size:30px; line-height:1.1; }
-.cc-handle { font-size:19px; color:var(--muted); margin-top:4px; }
-.cc-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
-.cc-stats dt { font-size:15px; color:var(--muted); }
-.cc-stats dd { margin-top:4px; font-family:var(--fd); font-weight:600; font-size:24px; white-space:nowrap; }
+/* the crowd stands on the bottom edge, cut at the waist by it */
+/* no transform here: it would isolate the picture and its white would not melt into the page */
+.crowd { position:absolute; left:320px; bottom:0; width:560px; height:400px; overflow:hidden; }
+.crowd img { width:100%; height:auto; display:block; mix-blend-mode:multiply;
+  -webkit-mask-image:linear-gradient(to bottom, transparent, #000 6%); mask-image:linear-gradient(to bottom, transparent, #000 6%); }
 
-.trust { position:absolute; left:0; right:0; bottom:58px; display:flex; justify-content:center; gap:44px; list-style:none;
-  font-size:19px; font-weight:600; color:rgba(255,255,255,.9); }
-.trust li { display:flex; align-items:center; gap:12px; }
-.trust svg { width:22px; height:22px; stroke-width:2.4; color:var(--lime); }
+.side { position:absolute; bottom:70px; display:grid; gap:16px; list-style:none; font-size:18px; font-weight:700; }
+.side.l { left:48px; } .side.r { right:44px; }
+.side li { display:flex; align-items:center; gap:10px; }
+.side i { flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--brand); }
+.side svg { width:16px; height:16px; stroke-width:2.6; color:var(--lime); }
 </style></head><body>
 <div class="og" id="og">
   <div class="brand"><img src="../../assets/img/rt-logo.svg" alt=""><div>Right Team<span>Digital</span></div></div>
   <span class="url"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>rightteam.in/<b>join</b></span></span>
   <h1>Get paid brand campaigns</h1>
-  <div class="cc">
-    <p class="cc-label"><i></i>Your card, as brands see it</p>
-    <div class="cc-who"><span class="cc-pic">Y</span><div><div class="cc-name">Your name</div><div class="cc-handle">@yourhandle</div></div></div>
-    <dl class="cc-stats"><div><dt>Based in</dt><dd>Your city</dd></div><div><dt>Niche</dt><dd>Your niche</dd></div><div><dt>Followers</dt><dd>From IG</dd></div></dl>
-  </div>
-  <ul class="trust">
-    <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Free to join, no fees</li>
-    <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Your number stays private</li>
-    <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Every profile reviewed by our team</li>
+  <p class="sub">Join our creator network in 3 short steps.</p>
+  <div class="crowd"><img src="../../assets/img/join-crowd-v1-1122.webp" alt=""></div>
+  <ul class="side l">
+    <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Free to join</li>
+    <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>About a minute</li>
+  </ul>
+  <ul class="side r">
+    <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Number stays private</li>
+    <li><i><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></i>Reviewed by our team</li>
   </ul>
 </div>
 </body></html>
