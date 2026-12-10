@@ -21,6 +21,8 @@
   setDaypart(); setInterval(() => { setDaypart(); paintGreeting(); }, 5 * 60 * 1000);
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  // "#reels-video" → that element, or null. Never throws, unlike querySelector("#") or querySelector("").
+  const byHash = (h) => { try { return h && h.length > 1 ? document.getElementById(decodeURIComponent(h.slice(1))) : null; } catch { return null; } };
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- Icon sprite ---------- */
@@ -215,7 +217,7 @@
     if (hasGSAP) gsap.ticker.add((t) => lenis.raf(t * 1000));
     else { const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
     $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
-      const t = $(a.getAttribute("href")); if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -90 }); }
+      const t = byHash(a.getAttribute("href")); if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -90 }); }
     }));
   } else {
     addEventListener("scroll", () => onScroll(scrollY), { passive: true });
@@ -235,7 +237,10 @@
   }
   onScroll(lenis ? lenis.scroll : scrollY); // header matches the real position from the first frame
   // deep links like services.html#reels-video land below the fixed header
-  if (location.hash && lenis) setTimeout(() => { const t = $(location.hash); t && lenis.scrollTo(t, { offset: -90, immediate: true }); }, 60);
+  // Read the hash now: /join removes "#step-2" from the address before the 60 ms are up,
+  // and an empty or odd hash ("#", "#100%") isn't a valid CSS selector, so look it up by id.
+  const deepLink = byHash(location.hash);
+  if (deepLink && lenis) setTimeout(() => lenis.scrollTo(deepLink, { offset: -90, immediate: true }), 60);
 
   /* quiet reveals — only on elements explicitly marked */
   if (hasGSAP && !reduce) {

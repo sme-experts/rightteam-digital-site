@@ -161,6 +161,8 @@ creator ─► /join ─► Supabase (Postgres + private uploads) ◄─ /admin 
 | `20261210000000_input_rules.sql` | **Input rules**: every join-form box takes only the characters it needs, and the server refuses anything else. WhatsApp = country code + that country's digits, never more than 10 (`wa_codes`); names and cities in English or accented letters; country, niches, platforms and gender only from the form's lists; brands and style only letters, digits and `, . !`; links must start with http(s):// ([how](docs/ONBOARDING.md#input-rules-december-2026)) | ✅ |
 | `20261211000000_quality_v2.sql` | **No more insight screenshots**: the quality score drops the screenshot check and scales the other checks from 90 to 100 points (same weights). Old screenshots stay visible in `/admin` ([how](docs/ONBOARDING.md#insight-screenshots-removed-december-2026)) | ✅ |
 | `20261212000000_form_health_current.sql` | **Form health counts only the current join form**: steps by name, events tagged with the form version (`steps3`), counted from when it went live. Four forms with different step meanings had been added up ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health)) | ✅ |
+| `20261213000000_daily_registrations.sql` | **Daily registrations** in Form health: a per-day count of website registrations (India time), kept by a trigger and filled in from past registrations; `admin_daily_registrations()` returns the last 30 days. Run once only (not safe to re-run) | ✅ |
+| `20261214000000_form_health_v3.sql` | **Form health v3**: where people stop (left after typing vs without typing), field errors per person, page errors grouped, rejections per quality band ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health)). Safe to re-run | ⏳ run it, then push |
 
 > ⚠️ Don't re-run an **older** file after a newer one. `creator_onboarding.sql` and `form_parity.sql` hold older registration functions that would undo the hardening; both now stop with "Stopped: … already live" if you try. `publish_creators.sql` leaves the two-step `is_admin()` alone. To change a function, write a **new** migration with a later date.
 >
@@ -226,6 +228,7 @@ python -c "import re,hashlib,base64;s=open('index.html',encoding='utf-8').read()
 - [ ] Join form v3: run `20261209000000_join_end.sql`, then redeploy the `instagram` function, then push ([how](docs/ONBOARDING.md#join-form-v3-instagram-last-december-2026))
 - [x] Input rules + no screenshots: run `20261210000000_input_rules.sql`, then `20261211000000_quality_v2.sql`, then push ([how](docs/ONBOARDING.md#input-rules-december-2026))
 - [x] Form health for the current form only: run `20261212000000_form_health_current.sql`, then push ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
+- [ ] Form health v3: run `20261214000000_form_health_v3.sql`, then push ([how](docs/ONBOARDING.md#feature-flags-logs-and-form-health))
 - [ ] Instagram Login (ownership check) for creators, planned for mid-December 2026
 - [ ] Security fixes: run `20261204000000_security_fixes.sql`, deploy `cleanup-uploads` and schedule it ([how](docs/ONBOARDING.md#housekeeping-delete-unused-uploads-once-about-5-minutes))
 - [ ] Real contact email, Instagram, LinkedIn and office hours in `content.js`; the phone number is hidden for now

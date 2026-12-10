@@ -383,43 +383,135 @@
       const st = e.ok === true ? `<span class="rv-pass">Pass</span>` : e.ok === false ? `<span class="rv-fail">Fail</span>` : `<span class="rv-muted">Not enough data</span>`;
       return `<tr><td>${esc(label)}</td><td>${esc(e.value == null ? "—" : val(e.value))}</td><td class="rv-muted">${esc(thr(e.threshold))}</td><td>${st}</td></tr>`;
     }).join("");
-    const kv = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: <b>${esc(String(v))}</b>`).join(" · ") || "none";
-    // step names come from the current form (20261212000000_form_health_current.sql); older databases send numbers only
-    const funnel = (h.funnel || []).map((f) => `${esc(f.name || "Step " + f.step)}: <b>${esc(String(f.sessions))}</b>`).join(" → ");
-    const form = h.form ? `<p class="rv-muted">Only the current form counts: ${esc(h.form.label)}, live since ${esc(day(h.form.live_since))}. Older versions are left out. Counting from ${esc(day(h.since))} (at most 14 days back).</p>` : "";
-    const fields = (h.field_errors || []).map((f) => `<li>${esc(f.field)} <b>${esc(String(f.count))}</b></li>`).join("");
-    const bands = (h.approval_by_quality || []).map((b) => `<li>Quality ${esc(b.band)}: ${esc(String(b.approved))} approved of ${esc(String(b.reviewed))} reviewed</li>`).join("");
-    const errs = (h.recent_errors || []).map((e) => `<li><span class="rv-muted">${esc(day(e.at))}</span> ${esc(e.name)} <code>${esc(JSON.stringify(e.props))}</code></li>`).join("");
+    const n = (v) => Number(v || 0).toLocaleString("en-IN");
     const mins = h.median_ms_to_submit ? Math.round(h.median_ms_to_submit / 6000) / 10 + " min" : "—";
     const score = h.eval_score == null ? "not enough data yet" : `${h.eval_score} ${h.eval_score >= 0.7 ? "(passing)" : "(below 0.7)"}`;
+    const form = h.form
+      ? `<p class="rv-muted">These numbers count only the current form (${esc(h.form.label)}, live since ${esc(day(h.form.live_since))}), from ${esc(day(h.since))}, at most 14 days back. Daily registrations below count every website registration.</p>`
+      : `<p class="rv-muted">Last 14 days.</p>`;
     $("#detail").innerHTML = `
-      <section class="rv-box"><h2>Form health${h.form ? "" : ", last 14 days"}</h2>${form}
-        <p>Score <b>${esc(score)}</b> · ${esc(String(h.sessions || 0))} visitors · ${esc(String(h.submitted || 0))} registrations · typical time to finish ${esc(mins)}</p>
-        <table class="rv-evals"><thead><tr><th>Check</th><th>Now</th><th>Target</th><th></th></tr></thead><tbody>${ev}</tbody></table>
+      <section class="rv-box"><h2>Form health</h2>${form}
+        <div class="rv-tiles" id="healthTiles">
+          ${tile("Visitors", n(h.sessions), "opened the form")}
+          ${tile("Joined", n(h.submitted), `${share(h.submitted, h.sessions)} of visitors`)}
+          ${tile("Typical time to finish", mins, "half take longer")}
+        </div>
+        <details class="rv-more"><summary>Checks: score ${esc(score)}</summary>
+          <table class="rv-evals"><thead><tr><th>Check</th><th>Now</th><th>Target</th><th></th></tr></thead><tbody>${ev}</tbody></table></details>
       </section>
       <section class="rv-box"><h2>Daily registrations</h2><div id="dailyRegistrations" aria-live="polite">Loading…</div></section>
-      <section class="rv-box"><h2>Where people stop</h2><p>${funnel || "No visits yet."}</p>
-        <h3>Fields people get wrong</h3>${fields ? `<ul class="rv-iglist">${fields}</ul>` : `<p class="rv-muted">None.</p>`}
-        <h3>Instagram lookups</h3><p>${kv(h.ig_lookups)}</p>
-        <h3>Failed submits</h3><p>${kv(h.submit_failures)}</p></section>
-      <section class="rv-box"><h2>Quality of registrations</h2>
-        <p>Average ${esc(String((h.quality && h.quality.average) ?? "—"))}/100 over ${esc(String((h.quality && h.quality.count) || 0))} registrations.</p>
-        ${bands ? `<ul class="rv-iglist">${bands}</ul><p class="rv-muted">Higher scores should be approved more often. If they aren't, change the score's weights.</p>` : `<p class="rv-muted">Nothing reviewed in this period yet.</p>`}</section>
-      <section class="rv-box"><h2>Recent errors</h2>${errs ? `<ul class="rv-iglist">${errs}</ul>` : `<p class="rv-muted">None.</p>`}</section>`;
+      <section class="rv-box"><h2>Where people stop</h2>${funnelHtml(h)}</section>
+      <section class="rv-box"><h2>Fields people get wrong</h2>${fieldsHtml(h)}
+        <h3>Instagram lookups</h3>${lookupsHtml(h.ig_lookups, LOOKUP)}${h.ig_lookups && h.ig_lookups.not_found ? `<p class="rv-muted">Not found means a personal account (Instagram only shows Creator and Business accounts) or a wrong handle.</p>` : ""}
+        <h3>Failed submits</h3>${lookupsHtml(h.submit_failures, SUBMIT)}</section>
+      <section class="rv-box"><h2>Quality of registrations</h2>${qualityHtml(h)}</section>
+      <section class="rv-box"><h2>Page errors</h2>${errorsHtml(h)}</section>`;
     renderDailyRegistrations($("#dailyRegistrations"));
   }
 
+  const share = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
+  const tile = (label, value, note) =>
+    `<div class="rv-tile"><span class="rv-tile__label">${esc(label)}</span><b class="rv-tile__value">${esc(value)}</b><span class="rv-tile__note">${esc(note)}</span></div>`;
+
+  // Funnel: one bar per step (width = share of the people who opened the form), and between steps,
+  // how many stopped there and whether we saw them type. Needs 20261214000000_form_health_v3.sql for "typed".
+  function funnelHtml(h) {
+    const steps = h.funnel || [];
+    if (!steps.length) return `<p class="rv-muted">No visits yet.</p>`;
+    const top = steps[0].sessions || 1;
+    const left = {}; (h.leavers || []).forEach((l) => { left[l.step] = l; });
+    const drops = steps.slice(0, -1).map((s, i) => s.sessions - steps[i + 1].sessions);
+    const worst = drops.indexOf(Math.max(...drops));
+    return `<ol class="rv-funnel">${steps.map((s, i) => {
+      const name = s.name || "Step " + s.step;
+      const kept = i ? `${Math.round((s.sessions / (steps[i - 1].sessions || 1)) * 100)}% of the step before` : "opened the form";
+      const row = `<li class="rv-funnel__row"><span class="rv-funnel__name">${esc(name)}</span>
+        <span class="rv-funnel__track"><span class="rv-funnel__bar" style="width:${Math.max(2, (s.sessions / top) * 100)}%"></span></span>
+        <span class="rv-funnel__n"><b>${esc(s.sessions.toLocaleString("en-IN"))}</b> <span class="rv-muted">${esc(kept)}</span></span></li>`;
+      if (i === steps.length - 1) return row;
+      const lost = drops[i], l = left[s.step];
+      const how = l ? ` · ${l.typed} typed, then left · ${l.left - l.typed} left without typing` : "";
+      return row + `<li class="rv-funnel__drop${i === worst && lost > 0 ? " is-worst" : ""}">${i === worst && lost > 0 ? "<b>Biggest drop:</b> " : ""}${esc(lost.toLocaleString("en-IN"))} stopped here (${share(lost, s.sessions)})${esc(how)}</li>`;
+    }).join("")}</ol>
+    ${(h.leavers || []).length ? `<p class="rv-muted">"Typed" means we saw them type or press Continue. Phones don't always tell us when someone leaves, so the real number is a bit higher.</p>` : ""}`;
+  }
+
+  const FIELD = { handle: "Instagram handle", consent: "Consent box", rates: "Rate", whatsapp: "WhatsApp", niches: "Niche",
+    state: "State", city: "City", country: "Country", date_of_birth: "Date of birth", name: "Name", ig_followers: "Followers", photo: "Photo" };
+  function fieldsHtml(h) {
+    const f = h.field_errors || [];
+    if (!f.length) return `<p class="rv-muted">None.</p>`;
+    const people = f[0].people != null, steps = (h.form && h.form.steps) || [];
+    return `<table class="rv-evals"><thead><tr><th>Field</th>${people ? "<th>Step</th><th>People</th>" : ""}<th>Times shown</th></tr></thead><tbody>
+      ${f.map((x) => `<tr><td>${esc(FIELD[x.field] || x.field)}</td>${people ? `<td class="rv-muted">${esc(steps[x.step - 1] || "")}</td><td><b>${esc(String(x.people))}</b></td>` : ""}<td>${esc(String(x.count))}</td></tr>`).join("")}
+      </tbody></table><p class="rv-muted">"Times shown" counts every press of Continue or Join that showed the error${people ? "; People counts each visitor once" : ""}.</p>`;
+  }
+
+  const LOOKUP = { found: "Found", not_found: "Not found", error: "Meta didn't answer", rate: "Too many lookups", network: "No connection", unknown: "Other" };
+  // failed submits are grouped by the server's hint: a limit, the connection, or the field it refused
+  const SUBMIT = { rate: "Registration limit reached", network: "No connection", token: "Page open too long" };
+  function lookupsHtml(o, names) {
+    const rows = Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
+    if (!rows.length) return `<p class="rv-muted">None.</p>`;
+    const total = rows.reduce((t, [, v]) => t + v, 0);
+    return `<ul class="rv-bars">${rows.map(([k, v]) => `<li><span>${esc(names[k] || (FIELD[k] ? FIELD[k] + " refused" : k))}</span>
+      <span class="rv-funnel__track"><span class="rv-funnel__bar" style="width:${Math.max(2, (v / total) * 100)}%"></span></span>
+      <span><b>${esc(String(v))}</b> <span class="rv-muted">${share(v, total)}</span></span></li>`).join("")}</ul>`;
+  }
+
+  function qualityHtml(h) {
+    const q = h.quality || {}, bands = h.approval_by_quality || [];
+    const avg = `<p>Average <b>${esc(String(q.average ?? "—"))}/100</b> over ${esc(String(q.count || 0))} registrations.</p>`;
+    if (!bands.length) return avg + `<p class="rv-muted">Nothing reviewed in this period yet.</p>`;
+    const rej = bands[0].rejected != null;
+    const rate = (b) => (b.reviewed ? b.approved / b.reviewed : 0);
+    const flat = bands.length > 1 && bands.every((b) => rate(b) >= 0.9);
+    return avg + `<table class="rv-evals"><thead><tr><th>Quality</th><th>Reviewed</th><th>Approved</th>${rej ? "<th>Rejected</th>" : ""}<th>Approval rate</th></tr></thead><tbody>
+      ${bands.map((b) => `<tr><td>${esc(b.band)}</td><td>${esc(String(b.reviewed))}</td><td>${esc(String(b.approved))}</td>${rej ? `<td>${esc(String(b.rejected))}</td>` : ""}<td><b>${share(b.approved, b.reviewed)}</b></td></tr>`).join("")}
+      </tbody></table>
+      <p class="rv-muted">${flat ? "Almost everyone is approved whatever the score, so the score doesn't tell approvals apart yet. Note what gets someone rejected; that's what the score should measure."
+        : "Higher scores should be approved more often. If they aren't, change the score's weights."}</p>`;
+  }
+
+  // Grouped by message and page. Before 20261214000000_form_health_v3.sql, group the recent list here.
+  function errorsHtml(h) {
+    let g = h.error_groups;
+    if (!g) {
+      const m = new Map();
+      (h.recent_errors || []).forEach((e) => {
+        const p = e.props || {}, k = [e.name, p.message || p.hint || "", p.page || ""].join("|");
+        const x = m.get(k) || { name: e.name, message: p.message || p.hint || "", page: p.page || "", count: 0, first_at: e.at, last_at: e.at };
+        x.count++; if (e.at < x.first_at) x.first_at = e.at; if (e.at > x.last_at) x.last_at = e.at; m.set(k, x);
+      });
+      g = [...m.values()];
+    }
+    if (!g.length) return `<p class="rv-muted">None.</p>`;
+    return `<table class="rv-evals"><thead><tr><th>Error</th><th>Page</th><th>Times</th><th>Last seen</th></tr></thead><tbody>
+      ${g.map((e) => `<tr><td><span class="rv-muted">${esc(e.name)}</span> ${esc(e.message)}</td><td>${esc(e.page)}</td><td><b>${esc(String(e.count))}</b></td><td class="rv-muted">${esc(day(e.last_at))}${e.first_at && day(e.first_at) !== day(e.last_at) ? ` (first ${esc(day(e.first_at))})` : ""}</td></tr>`).join("")}
+      </tbody></table>`;
+  }
+
+  // 30 days as columns, today last. Each column shows its number on hover or keyboard focus; the table stays one click away.
   async function renderDailyRegistrations(panel) {
     try {
       const days = await rpc("admin_daily_registrations");
       const counts = days.map((row) => Number(row.registrations));
       const max = Math.max(1, ...counts);
-      const total = counts.reduce((sum, count) => sum + count, 0);
-      const bars = days.map((row, i) => `<tr><th scope="row">${esc(row.day)}</th>
-        <td><meter aria-hidden="true" min="0" max="${max}" value="${counts[i]}"></meter> ${counts[i]}</td></tr>`).join("");
-      panel.innerHTML = `<p>Today so far <b>${counts[counts.length - 1]}</b> · Last 30 days <b>${total}</b> · India Standard Time</p>
-        <details open><summary>Daily breakdown</summary><table class="rv-evals"><thead><tr><th>Date</th><th>Website registrations</th></tr></thead>
-        <tbody>${bars}</tbody></table></details>`;
+      const sum = (a) => a.reduce((t, c) => t + c, 0);
+      const last7 = sum(counts.slice(-7)), prev7 = sum(counts.slice(-14, -7)), total = sum(counts);
+      const change = prev7 ? Math.round(((last7 - prev7) / prev7) * 100) : null;
+      const label = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      const tiles = $("#healthTiles");
+      if (tiles) tiles.insertAdjacentHTML("afterbegin", tile("Registered today", counts[counts.length - 1].toLocaleString("en-IN"), "so far, India time")
+        + tile("Last 7 days", last7.toLocaleString("en-IN"), change == null ? "no registrations the week before" : `${change >= 0 ? "+" : ""}${change}% on the 7 days before (${prev7})`));
+      panel.innerHTML = `<p class="rv-muted">${esc(total.toLocaleString("en-IN"))} website registrations in the last 30 days, all form versions, India Standard Time.</p>
+        <div class="rv-cols" role="img" aria-label="Website registrations per day for the last 30 days, ${esc(String(total))} in total. The table below has every day.">
+          ${days.map((row, i) => `<span class="rv-col${i === days.length - 1 ? " is-today" : ""}" tabindex="0" data-tip="${esc(label(row.day))}: ${counts[i]}">
+            <span class="rv-col__bar" style="height:${counts[i] ? Math.max(3, (counts[i] / max) * 100) : 0}%"></span></span>`).join("")}
+        </div>
+        <div class="rv-cols__axis" aria-hidden="true"><span>${esc(label(days[0].day))}</span><span>${esc(label(days[Math.floor(days.length / 2)].day))}</span><span>Today</span></div>
+        <details class="rv-more"><summary>Every day as a table</summary><table class="rv-evals"><thead><tr><th>Date</th><th>Website registrations</th></tr></thead>
+        <tbody>${days.slice().reverse().map((row) => `<tr><th scope="row">${esc(label(row.day))}</th><td>${esc(String(row.registrations))}</td></tr>`).join("")}</tbody></table></details>`;
     } catch (err) {
       if (err.message !== "signed-out") panel.textContent = "Daily counts are unavailable. Check the connection and the daily registrations migration.";
     }
