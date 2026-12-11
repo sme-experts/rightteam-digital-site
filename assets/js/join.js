@@ -287,7 +287,7 @@
     const [y, m, d] = v.split("-").map(Number), t = new Date();
     let age = t.getFullYear() - y;
     if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) age--;
-    if (age < 13) return "You need to be at least 13 to join.";
+    if (age < 18) return "You need to be 18 or older to join.";   // also refused by the database (20261218000000_adults_only.sql)
     if (age > 100) return "Check the year of your date of birth.";
     return "";
   };
