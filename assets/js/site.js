@@ -109,6 +109,14 @@
   document.body.insertAdjacentHTML("afterbegin", header);
 
   const S = RT.site || {};
+  // /join keeps only a slim trust footer (no sales pitch, no links away from the sign-up): the small print,
+  // plus our email and Instagram once they are real (content.js: emailConfirmed, an Instagram URL with a handle)
+  const igHandle = /instagram\.com\/[A-Za-z0-9._]+/.test(S.instagram || "");
+  const joinLinks = `<nav class="footer__small" aria-label="Small print">
+        <a href="privacy">Privacy policy</a><a href="terms">Terms</a>
+        ${S.email && S.emailConfirmed ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ""}
+        ${igHandle ? `<a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}
+      </nav>`;
   /* Footer: dark closing sheet — live office status, one big ask with a magnetic
      orb, contact you can copy in one tap, link grid, and a giant left-aligned
      "Right Team" wordmark with the RT logo on the right. */
@@ -160,7 +168,7 @@
 
     <div class="wrap footer__bottom">
       <span>© ${new Date().getFullYear()} ${esc(S.company || "Right Team Private Limited")}</span>
-      <span>Lead generation, reels &amp; creators · India</span>
+      ${page === "join" ? joinLinks : `<span>Lead generation, reels &amp; creators · India</span>`}
     </div>
   </footer>
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Reel player">

@@ -1337,7 +1337,17 @@ body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none
   .join-welcome__copy { width: min(100%, 560px); justify-self: center; justify-items: center; text-align: center; }
   .join-welcome__go { justify-self: center; padding-inline: 32px; }
 }
-#welcomeTitle { outline: none; }   /* focused by the phone back button, for screen readers */
+#welcomeTitle { outline: none; }
+
+/* /join footer: only the small print (site.js joinLinks), on the same line as the copyright */
+.footer__small { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.footer__small a { color: #eaf1fb; text-decoration: underline; text-decoration-color: rgba(234, 241, 251, .35); text-underline-offset: 3px; }
+.footer__small a:hover { text-decoration-color: currentColor; }
+@media (max-width: 640px) {
+  body[data-page="join"] .footer__bottom { flex-direction: column; align-items: center; text-align: center; }
+  .footer__small { justify-content: center; }
+  .footer__small a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }   /* thumb-sized */
+}   /* focused by the phone back button, for screen readers */
 /* desktop and tablets: the crowd stands on the bottom edge of the sheet (cut at the waist by the edge, not faded),
    as big as the screen allows, so there is no empty band above and below it */
 @media (min-width: 1201px), (min-width: 861px) and (min-aspect-ratio: 1334/1000) {

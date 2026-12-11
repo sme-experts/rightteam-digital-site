@@ -16,6 +16,7 @@ window.RT = {
     name: "Right Team Digital",
     company: "Right Team Private Limited",
     email: "hello@rightteam.in",          // TODO confirm
+    emailConfirmed: false,                // true once someone reads this inbox: /join's footer then shows the address
     phone: "",                            // e.g. "+91 98000 00000"; shown on the footer "Call" button (tap-to-call). Empty hides it.
     whatsapp: "919314005000",                       // e.g. "919800000000" (country code, no +). Empty hides WhatsApp.
     instagram: "https://www.instagram.com/", // TODO your handle
