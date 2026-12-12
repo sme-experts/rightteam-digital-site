@@ -19,7 +19,7 @@ window.RT = {
     emailConfirmed: true,                 // true once someone reads this inbox: /join's footer then shows the address
     phone: "",                            // e.g. "+91 98000 00000"; shown on the footer "Call" button (tap-to-call). Empty hides it.
     whatsapp: "919314005000",                       // e.g. "919800000000" (country code, no +). Empty hides WhatsApp.
-    instagram: "https://www.instagram.com/", // TODO your handle
+    instagram: "https://www.instagram.com/right.team/", // TODO your handle
     linkedin: "https://www.linkedin.com/",   // TODO
     mainSite: "",                         // separate parent-company site, if one exists again. Empty = footer links to about.html
     // Paste a Formspree / Getform / your API URL to receive briefs directly.
