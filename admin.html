@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=7">
+  <link rel="stylesheet" href="assets/css/admin.css?v=8">
 </head>
 <body>
 <header class="rv-top">
@@ -53,7 +53,18 @@
   <section class="rv-shell" id="shell" hidden>
     <nav class="rv-tabs" id="tabs" aria-label="Creator status"></nav>
     <div class="rv-panes">
-      <aside class="rv-list" id="list" aria-label="Creators"></aside>
+      <aside class="rv-list" id="list" aria-label="Creators">
+        <form class="rv-filters" id="filters" role="search" aria-label="Search and filter creators">
+          <input type="search" id="fq" placeholder="Search city, state or niche" aria-label="Search by city, state or niche" autocomplete="off">
+          <div class="rv-filters__row">
+            <select id="fniche" aria-label="Niche"><option value="">All niches</option></select>
+            <select id="fstate" aria-label="State"><option value="">All states</option></select>
+            <select id="ffol" aria-label="Followers"><option value="">Any followers</option><option value="lt10k">Under 10K</option><option value="10k">10K–50K</option><option value="50k">50K–100K</option><option value="100k">100K+</option></select>
+          </div>
+          <p class="rv-filters__sum" id="fsum" aria-live="polite" hidden><span id="fsumTxt"></span> <button type="button" class="rv-linkbtn" id="fclear">Clear</button></p>
+        </form>
+        <div id="rows"></div>
+      </aside>
       <article class="rv-detail" id="detail" aria-live="polite"></article>
     </div>
   </section>
@@ -65,6 +76,6 @@
 
 <script src="assets/js/content.js?v=43"></script>
 <script src="assets/js/creators-data.js?v=38"></script>
-<script src="assets/js/admin.js?v=12"></script>
+<script src="assets/js/admin.js?v=13"></script>
 </body>
 </html>

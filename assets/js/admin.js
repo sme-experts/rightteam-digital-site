@@ -172,7 +172,63 @@
   ];
   const STATUS = { submitted: "New", in_review: "In review", needs_info: "Waiting for info", live: "On the site", approved: "On the site", paused: "Paused", rejected: "Rejected" };
   let all = [], tab = "review", current = null, ig = {}, quality = {};
-  try { tab = new URLSearchParams(location.hash.slice(1)).get("tab") || tab; } catch (e) {}
+  /* search + filters: inside the current tab; tab counts show matches. Kept in the address (#tab=…&q=…). */
+  const F = { q: "", niche: "", state: "", fol: "" };
+  const BANDS = { lt10k: [0, 1e4], "10k": [1e4, 5e4], "50k": [5e4, 1e5], "100k": [1e5, Infinity] };
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    tab = h.get("tab") || tab;
+    for (const k of Object.keys(F)) F[k] = h.get(k) || "";
+    if (!BANDS[F.fol]) F.fol = "";
+  } catch (e) {}
+  if (!TABS.some((t) => t.id === tab)) tab = "review";
+  const writeHash = () => {
+    const h = new URLSearchParams({ tab });
+    for (const [k, v] of Object.entries(F)) if (v) h.set(k, v);
+    history.replaceState(null, "", "#" + h.toString());
+  };
+  const filtering = () => Object.values(F).some(Boolean);
+  const followers = (c) => Math.max(c.ig_followers || 0, c.yt_subscribers || 0);
+  const niches = (c) => (Array.isArray(c.niches) ? c.niches : []);
+  const matches = (c) => {
+    if (F.niche && !niches(c).includes(F.niche)) return false;
+    if (F.state && (c.state || "") !== F.state) return false;
+    if (F.fol) { const [lo, hi] = BANDS[F.fol], n = followers(c); if (n < lo || n >= hi) return false; }
+    const words = F.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length) {
+      const hay = [c.city, c.state, ...niches(c)].join(" ").toLowerCase();
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  };
+  const fillSelect = (el, values, label) => {
+    const keep = el.value;
+    el.innerHTML = `<option value="">${esc(label)}</option>` + values.map((v) => `<option>${esc(v)}</option>`).join("");
+    el.value = values.includes(keep) ? keep : "";
+  };
+  function syncFilters() {   // the boxes show F; the lists only hold values some creator has
+    const uniq = (xs) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    fillSelect($("#fniche"), uniq([...all.flatMap(niches), F.niche]), "All niches");
+    fillSelect($("#fstate"), uniq([...all.map((c) => c.state), F.state]), "All states");
+    $("#fniche").value = F.niche; $("#fstate").value = F.state; $("#ffol").value = F.fol;
+    if ($("#fq").value !== F.q) $("#fq").value = F.q;
+  }
+  function renderSum() {
+    const inThis = all.filter((c) => inTab(c));
+    $("#fsum").hidden = !filtering();
+    $("#fsumTxt").textContent = `${visible().length} of ${inThis.length} in “${TABS.find((t) => t.id === tab).label}” match`;
+  }
+  function applyFilters() {
+    writeHash(); renderTabs(); renderList(); renderSum();
+    const rows = visible();
+    if (current && rows.some((c) => c.id === current.id)) return;
+    rows[0] ? open(rows[0].id) : renderEmpty();
+  }
+  $("#fq").addEventListener("input", () => { F.q = $("#fq").value.trim(); applyFilters(); });
+  for (const [id, k] of [["#fniche", "niche"], ["#fstate", "state"], ["#ffol", "fol"]])
+    $(id).addEventListener("change", () => { F[k] = $(id).value; applyFilters(); });
+  $("#filters").addEventListener("submit", (e) => e.preventDefault());
+  $("#fclear").addEventListener("click", () => { for (const k of Object.keys(F)) F[k] = ""; syncFilters(); applyFilters(); $("#fq").focus(); });
 
   async function start() {
     $("#login").hidden = true;
@@ -193,20 +249,22 @@
     quality = (await rpc("admin_quality", { p_ids: all.map((c) => c.id) }).catch(() => null)) || {};
     const rows = all.filter((c) => c.photo_path);
     await sign(rows.map((c) => c.photo_path)).catch(() => {});
+    syncFilters();
     renderTabs();
     renderList();
+    renderSum();
     const pick = keep && all.find((c) => c.id === keep);
-    if (pick && inTab(pick)) open(pick.id); else { const first = visible()[0]; first ? open(first.id) : renderEmpty(); }
+    if (pick && inTab(pick) && matches(pick)) open(pick.id); else { const first = visible()[0]; first ? open(first.id) : renderEmpty(); }
   }
   const inTab = (c, t = tab) => TABS.find((x) => x.id === t).st.includes(c.status);
   const visible = () => {
-    const rows = all.filter((c) => inTab(c));
+    const rows = all.filter((c) => inTab(c) && matches(c));
     return tab === "review" || tab === "info" ? rows.sort((a, b) => new Date(a.submitted_at) - new Date(b.submitted_at)) : rows;
   };
 
   function renderTabs() {
     $("#tabs").innerHTML = TABS.map((t) => {
-      const n = all.filter((c) => inTab(c, t.id)).length;
+      const n = all.filter((c) => inTab(c, t.id) && matches(c)).length;
       return `<button type="button" class="rv-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}">${esc(t.label)}<span class="rv-count">${n}</span></button>`;
     }).join("") + `<button type="button" class="rv-btn rv-btn--ghost rv-refresh" id="refresh">Refresh</button><button type="button" class="rv-btn rv-btn--ghost" id="igAll">Check all on Instagram</button><button type="button" class="rv-btn rv-btn--ghost" id="health">Form health</button>`;
   }
@@ -215,8 +273,8 @@
     if (e.target.closest("#health")) { renderHealth(); return; }
     if (e.target.closest("#refresh")) { load(current && current.id).then(() => toast("Up to date")).catch((err) => toast(err.message, true)); return; }
     const b = e.target.closest("[data-tab]"); if (!b) return;
-    tab = b.dataset.tab; history.replaceState(null, "", `#tab=${tab}`);
-    renderTabs(); renderList();
+    tab = b.dataset.tab; writeHash();
+    renderTabs(); renderList(); renderSum();
     const first = visible()[0]; first ? open(first.id) : renderEmpty();
   });
 
@@ -228,18 +286,18 @@
   const igMark = (h) => (ig[h] ? (ig[h].status === "found" ? ` <span class="rv-ig rv-ig--ok" title="Found on Instagram">✓</span>` : ` <span class="rv-ig rv-ig--bad" title="Not found on Instagram">!</span>`) : "");
   function renderList() {
     const rows = visible();
-    $("#list").innerHTML = rows.length ? rows.map((c) => `
+    $("#rows").innerHTML = rows.length ? rows.map((c) => `
       <button type="button" class="rv-row" data-id="${c.id}" aria-current="${current && current.id === c.id}">
         ${thumb(c, "rv-row__img")}
         <span class="rv-row__txt"><b>${esc(c.name)}</b><small>@${esc(c.handle)}${igMark(c.handle)} · ${esc(c.city)}${c.country && c.country !== "India" ? " · " + esc(c.country) : ""}</small></span>
         <span class="rv-row__n">${fmt(Math.max(c.ig_followers || 0, c.yt_subscribers || 0))}</span>
-      </button>`).join("") : `<p class="rv-muted rv-pad">Nobody here.</p>`;
+      </button>`).join("") : `<p class="rv-muted rv-pad">${filtering() ? "Nobody here matches. Try another tab, or clear the filters." : "Nobody here."}</p>`;
   }
-  $("#list").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) open(b.dataset.id); });
+  $("#rows").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) open(b.dataset.id); });
 
   function renderEmpty() {
     current = null;
-    $("#detail").innerHTML = `<div class="rv-empty"><h2>${tab === "review" ? "All caught up." : "Nothing in this list."}</h2><p class="rv-muted">${tab === "review" ? "New registrations from join.html show up here." : ""}</p></div>`;
+    $("#detail").innerHTML = `<div class="rv-empty"><h2>${filtering() ? "Nobody matches." : tab === "review" ? "All caught up." : "Nothing in this list."}</h2><p class="rv-muted">${tab === "review" ? "New registrations from join.html show up here." : ""}</p></div>`;
   }
 
   const age = (dob) => { if (!dob) return ""; const d = new Date(dob), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
