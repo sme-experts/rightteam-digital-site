@@ -163,6 +163,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .rv-tile__note { font-size: 0.8rem; color: var(--muted); }
 .rv-more { margin-top: 12px; font-size: 0.9rem; }
 .rv-more summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.rv-funnel__lead { margin: 8px 0 0; font-size: 1rem; }
 .rv-funnel { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
 .rv-funnel__row, .rv-bars li { display: grid; grid-template-columns: minmax(96px, 9rem) 1fr 14rem; align-items: center; gap: 12px; }
 .rv-bars li { grid-template-columns: minmax(120px, 13rem) 1fr 6rem; }

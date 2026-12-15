@@ -471,27 +471,38 @@
   const tile = (label, value, note) =>
     `<div class="rv-tile"><span class="rv-tile__label">${esc(label)}</span><b class="rv-tile__value">${esc(value)}</b><span class="rv-tile__note">${esc(note)}</span></div>`;
 
-  // Funnel: one bar per step (width = share of the people who opened the form), and between steps,
-  // how many stopped there and whether we saw them type. Needs 20261214000000_form_health_v3.sql for "typed".
+  // Funnel in plain sentences: a dated headline (opened -> joined), one bar per step (width = share of the
+  // people who opened the form) and, between steps, how many left there as a share of those who reached it.
+  // Typing is shown as a share of the same leavers ("leavers" in admin_form_health), so it can't contradict
+  // the counts: the bars count step views, the leavers count each visitor's last step.
   function funnelHtml(h) {
     const steps = h.funnel || [];
     if (!steps.length) return `<p class="rv-muted">No visits yet.</p>`;
-    const top = steps[0].sessions || 1;
+    const n = (v) => Number(v || 0).toLocaleString("en-IN");
+    const top = steps[0].sessions || 1, last = steps[steps.length - 1].sessions || 0;
     const left = {}; (h.leavers || []).forEach((l) => { left[l.step] = l; });
-    const drops = steps.slice(0, -1).map((s, i) => s.sessions - steps[i + 1].sessions);
+    const drops = steps.slice(0, -1).map((s, i) => Math.max(0, s.sessions - steps[i + 1].sessions));
     const worst = drops.indexOf(Math.max(...drops));
-    return `<ol class="rv-funnel">${steps.map((s, i) => {
-      const name = s.name || "Step " + s.step;
-      const kept = i ? `${Math.round((s.sessions / (steps[i - 1].sessions || 1)) * 100)}% of the step before` : "opened the form";
+    const from = h.since ? day(h.since) : "", today = day(new Date());
+    const lead = `<p class="rv-funnel__lead">${from ? `From <b>${esc(from)}</b> to <b>today, ${esc(today)}</b>: ` : ""}<b>${n(top)}</b> people opened the join form and <b>${n(last)}</b> joined, so <b>${share(last, top)}</b> finished.</p>`;
+    const rows = steps.map((s, i) => {
+      const name = s.name || "Step " + s.step, isLast = i === steps.length - 1;
+      const said = i === 0 ? "opened the form" : isLast ? "joined" : "reached this step";
       const row = `<li class="rv-funnel__row"><span class="rv-funnel__name">${esc(name)}</span>
         <span class="rv-funnel__track"><span class="rv-funnel__bar" style="width:${Math.max(2, (s.sessions / top) * 100)}%"></span></span>
-        <span class="rv-funnel__n"><b>${esc(s.sessions.toLocaleString("en-IN"))}</b> <span class="rv-muted">${esc(kept)}</span></span></li>`;
-      if (i === steps.length - 1) return row;
+        <span class="rv-funnel__n"><b>${n(s.sessions)}</b> <span class="rv-muted">${said}</span></span></li>`;
+      if (isLast) return row;
       const lost = drops[i], l = left[s.step];
-      const how = l ? ` · ${l.typed} typed, then left · ${l.left - l.typed} left without typing` : "";
-      return row + `<li class="rv-funnel__drop${i === worst && lost > 0 ? " is-worst" : ""}">${i === worst && lost > 0 ? "<b>Biggest drop:</b> " : ""}${esc(lost.toLocaleString("en-IN"))} stopped here (${share(lost, s.sessions)})${esc(how)}</li>`;
-    }).join("")}</ol>
-    ${(h.leavers || []).length ? `<p class="rv-muted">"Typed" means we saw them type or press Continue. Phones don't always tell us when someone leaves, so the real number is a bit higher.</p>` : ""}`;
+      if (!lost) return row + `<li class="rv-funnel__drop">Nobody left here.</li>`;
+      // no typing note on Welcome (nothing to type) or for a handful of people (too few to say "most")
+      const typedPct = i > 0 && lost >= 5 && l && l.left ? Math.round((l.typed / l.left) * 100) : null;
+      const typing = typedPct == null ? ""
+        : typedPct >= 50 ? ` ${typedPct === 100 ? "All" : "Most"} had started typing${typedPct === 100 ? "" : ` (${typedPct}%)`}, so something in this step was hard.`
+        : ` Most left before typing anything (${typedPct ? typedPct + "% had started" : "nobody had started"}).`;
+      return row + `<li class="rv-funnel__drop${i === worst ? " is-worst" : ""}">${i === worst ? "<b>Biggest drop.</b> " : ""}<b>${n(lost)} left here</b>: ${share(lost, s.sessions)} of the ${n(s.sessions)} who reached ${esc(name)}.${esc(typing)}</li>`;
+    }).join("");
+    return `${lead}<ol class="rv-funnel">${rows}</ol>
+    <p class="rv-muted">Each number is a person (one browser tab). Leaving before typing usually means the step put them off; leaving after typing usually means a question was hard. Phones don't always tell us when someone leaves, so the typing shares are close, not exact.</p>`;
   }
 
   const FIELD = { handle: "Instagram handle", consent: "Consent box", rates: "Rate", whatsapp: "WhatsApp", niches: "Niche",
