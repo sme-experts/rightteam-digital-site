@@ -77,6 +77,11 @@ ErrorDocument 404 /404.html
     Header set Cache-Control "no-store"
     Header set X-Robots-Tag "noindex, nofollow"
   </Files>
+  # the creator profile page: never stored by the browser or a proxy, never indexed
+  <Files "account.html">
+    Header set Cache-Control "no-store"
+    Header set X-Robots-Tag "noindex, nofollow"
+  </Files>
   <FilesMatch "\.(css|js)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>

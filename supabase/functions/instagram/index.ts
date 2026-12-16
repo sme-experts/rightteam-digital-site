@@ -11,6 +11,10 @@
 //                                          Instagram picture into our storage; only for a creator who
 //                                          joined in the last hour and has no photo yet.
 // POST { action: "refresh", handles: [] } reviewers only (Authorization: their login). Max 25.
+// POST { action: "verify" }                a signed-in creator (Authorization: their login). Reads a FRESH
+//                                          bio for their open bio-code check (start_ig_check) and passes it
+//                                          to ig_check_finish. Answers status: passed / missing / expired /
+//                                          one_profile / no_profile / not_found / slow_down / unavailable.
 // POST { action: "cron" }                  header x-cron-key = IG_CRON_SECRET. Every hour:
 //                                          1. deletes lookups of handles that never registered, 30 h old
 //                                          2. saves pictures the form's "picture" call missed
@@ -269,6 +273,25 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
       if (ok !== true) return json(req, { error: "Reviewers only" }, 403);
       const list = (Array.isArray(body.handles) ? body.handles : []).map(normHandle).slice(0, 25);
       return json(req, { results: await refreshMany(list, "admin") });
+    }
+
+    if (body.action === "verify") {
+      const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const key = req.headers.get("apikey") || ANON;
+      if (!auth || !key) return json(req, { status: "signin" }, 401);
+      // the open check belongs to whoever this login is; the database decides, not the request body
+      const ck = await rpc("ig_check_pending", {}, key, auth).catch(() => null);
+      if (!ck || !ck.id) return json(req, { status: "expired" });
+      const gate = await rpc("ig_check_gate", { p_ip_hash: await hashIp(req), p_device_hash: null, p_public: true });
+      if (gate && (gate.result === "device" || gate.result === "ip")) {
+        return json(req, { status: "slow_down", retry_after: Number(gate.wait) || 60 }, 429);
+      }
+      if (!gate || gate.result !== "ok") return json(req, { status: "slow_down", retry_after: 60 }, 429);
+      let found: Result;
+      try { found = await lookup(String(ck.handle)); }               // never the day-old cache: the code was just added
+      catch (err) { console.error(err); return json(req, { status: "unavailable" }, 503); }
+      if (found.status !== "found") return json(req, { status: "not_found" });
+      return json(req, { status: await rpc("ig_check_finish", { p_id: ck.id, p_bio: found.bio || "" }) });
     }
 
     if (body.action === "cron") {

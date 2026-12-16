@@ -68,6 +68,19 @@
   ];
   window.RT_SERVICES = SERVICES;
   const page = document.body.dataset.page || "";
+  // a creator who signed in on /account: first name + picture only (account.js writes it, sign-out clears it)
+  let me = null;
+  try { const m = JSON.parse(localStorage.getItem("rt-creator") || "null"); if (m && typeof m === "object") me = m; } catch (e) {}
+  const meImg = me && /^https:\/\/[a-z0-9-]+\.supabase\.co\//i.test(me.avatar || "") ? me.avatar : "";
+  const meInit = me ? esc(String(me.name || "").trim().slice(0, 1).toUpperCase() || "R") : "";
+  const meBtn = me ? `
+    <div class="nav-me">
+      <button class="nav-me__btn" id="meBtn" aria-expanded="false" aria-controls="meMenu" aria-label="Your creator profile">${meImg ? `<img src="${esc(meImg)}" alt="" width="38" height="38">` : `<span>${meInit}</span>`}</button>
+      <div class="nav-me__menu" id="meMenu" hidden>
+        <p class="nav-me__who">${esc(me.name || "Your profile")}</p>
+        <a href="account">My profile</a><a href="account#settings">Settings</a><a href="account#signout">Sign out</a>
+      </div>
+    </div>` : "";
   const cur = (p) => (page === p ? ' aria-current="page"' : "");
 
   const header = `
@@ -89,8 +102,10 @@
       <a class="nav__link" href="creators"${cur("creators")}>Find a Creator</a>
       <a class="nav__link" href="about"${cur("about")}>About</a>
       <a class="nav__link nav__link--join" href="join"${cur("join")}>Join as a Creator</a>
+      ${me ? "" : `<a class="nav__link nav__link--signin" href="account"${cur("account")}>Creator sign in</a>`}
     </nav>
     <a class="btn btn--ink btn--small header-cta" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
+    ${meBtn}
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">${icon("menu")}</button>
   </header>
   <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
@@ -104,16 +119,26 @@
     <a href="creators">Find a Creator</a>
     <a href="join">Join as a Creator</a>
     <a href="about">About</a>
+    <a href="account">${me ? "My creator profile" : "Creator sign in"}</a>
     <a class="btn btn--ink" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
   </div>`;
   document.body.insertAdjacentHTML("afterbegin", header);
+
+  // the profile menu (signed-in creators): opens on click, closes on outside click or Escape
+  const meBtnEl = document.getElementById("meBtn"), meMenu = document.getElementById("meMenu");
+  if (meBtnEl && meMenu) {
+    const setMe = (open) => { meMenu.hidden = !open; meBtnEl.setAttribute("aria-expanded", open); };
+    meBtnEl.addEventListener("click", (e) => { e.stopPropagation(); setMe(meMenu.hidden); });
+    document.addEventListener("click", (e) => { if (!meMenu.hidden && !e.target.closest(".nav-me")) setMe(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !meMenu.hidden) { setMe(false); meBtnEl.focus(); } });
+  }
 
   const S = RT.site || {};
   // /join keeps only a slim trust footer (no sales pitch, no links away from the sign-up): the small print,
   // plus our email and Instagram once they are real (content.js: emailConfirmed, an Instagram URL with a handle)
   const igHandle = /instagram\.com\/[A-Za-z0-9._]+/.test(S.instagram || "");
   const joinLinks = `<nav class="footer__small" aria-label="Small print">
-        <a href="privacy">Privacy policy</a><a href="terms">Terms</a>
+        <a href="account">Manage your profile</a><a href="privacy">Privacy policy</a><a href="terms">Terms</a>
         ${S.email && S.emailConfirmed ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ""}
         ${igHandle ? `<a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}
       </nav>`;
@@ -152,7 +177,7 @@
         <div><h3>Services</h3><ul>${SERVICES.map((s) => `<li><a href="services#${s.id}">${s.name}</a></li>`).join("")}</ul></div>
         <div><h3>Company</h3><ul>
           <li><a href="work">Our Work</a></li><li><a href="about">About</a></li>
-          <li><a href="creators">Find a Creator</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li>
+          <li><a href="creators">Find a Creator</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li><li><a href="account">Manage your profile</a></li>
         </ul></div>
         <div><h3>Small print</h3><ul>
           <li><a href="privacy">Privacy Policy</a></li><li><a href="terms">Terms</a></li>

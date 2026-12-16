@@ -92,6 +92,10 @@ const startCreators = () => {
   const meta = $("#discoverMeta");
   if (meta) meta.textContent = `${ALL.length} creators · ${FACETS.niche.values.length} niches · ${FACETS.lang.values.length} languages`;
 
+  /* a creator's own link (account.html "Share my profile"): ?c=handle shows their card first */
+  let shared = (new URLSearchParams(location.search).get("c") || "").toLowerCase();
+  if (!byHandle[shared]) shared = "";
+
   /* URL <-> state */
   const readURL = () => {
     const p = new URLSearchParams(location.search);
@@ -104,6 +108,7 @@ const startCreators = () => {
     if (state.q) p.set("q", state.q);
     if (state.sort !== "reach") p.set("sort", state.sort);
     KEYS.forEach((k) => { if (state[k].size) p.set(k, [...state[k]].join(",")); });
+    if (shared) p.set("c", shared);
     const s = p.toString();
     history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
   };
@@ -205,8 +210,11 @@ const startCreators = () => {
   };
 
   const render = (animate = true) => {
-    const r = results(), list = r.slice(0, shown);
+    let r = results();
+    if (shared && r.includes(byHandle[shared])) r = [byHandle[shared], ...r.filter((c) => c.handle !== shared)];
+    const list = r.slice(0, shown);
     grid.innerHTML = list.map(card).join("");
+    if (shared && list[0] && list[0].handle === shared) grid.firstElementChild.classList.add("cr-card--pinned");
     count.textContent = r.length === ALL.length ? `Showing all ${ALL.length} creators` : `${r.length} of ${ALL.length} creators match`;
     empty.hidden = r.length > 0;
     more.hidden = r.length <= shown;
@@ -470,6 +478,10 @@ const startCreators = () => {
   render(false);
   paintTray();
   runIntro().then((fromIntro) => playHero(fromIntro));
+  if (shared) {
+    if (!LOCKED) openDrawer(shared);
+    else setTimeout(() => grid.firstElementChild && grid.firstElementChild.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }), 400);
+  }
 };
 // creators-live.js adds the creators approved in admin.html first (it gives up after 2.5 s)
 ((window.RT && window.RT.creatorsReady) || Promise.resolve()).then(startCreators, startCreators);
