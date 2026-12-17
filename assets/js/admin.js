@@ -450,8 +450,8 @@
     $("#detail").innerHTML = `
       <section class="rv-box"><h2>Form health</h2>${form}
         <div class="rv-tiles" id="healthTiles">
-          ${tile("Visitors", n(h.sessions), "opened the form")}
-          ${tile("Joined", n(h.submitted), `${share(h.submitted, h.sessions)} of visitors`)}
+          ${h.counts === "people" ? tile("People", n(h.sessions), `opened the form (${n(h.visits)} visits)`) : tile("Visitors", n(h.sessions), "opened the form")}
+          ${tile("Joined", n(h.submitted), `${share(h.submitted, h.sessions)} of ${h.counts === "people" ? "people" : "visitors"}`)}
           ${tile("Typical time to finish", mins, "half take longer")}
         </div>
         <details class="rv-more"><summary>Checks: score ${esc(score)}</summary>
@@ -474,7 +474,8 @@
   // Funnel in plain sentences: a dated headline (opened -> joined), one bar per step (width = share of the
   // people who opened the form) and, between steps, how many left there as a share of those who reached it.
   // Typing is shown as a share of the same leavers ("leavers" in admin_form_health), so it can't contradict
-  // the counts: the bars count step views, the leavers count each visitor's last step.
+  // the counts: the bars count people per step, the leavers count each person's furthest step.
+  // h.counts === "people" once 20261221000000_form_health_people.sql has run; before that, tabs.
   function funnelHtml(h) {
     const steps = h.funnel || [];
     if (!steps.length) return `<p class="rv-muted">No visits yet.</p>`;
@@ -484,7 +485,7 @@
     const drops = steps.slice(0, -1).map((s, i) => Math.max(0, s.sessions - steps[i + 1].sessions));
     const worst = drops.indexOf(Math.max(...drops));
     const from = h.since ? day(h.since) : "", today = day(new Date());
-    const lead = `<p class="rv-funnel__lead">${from ? `From <b>${esc(from)}</b> to <b>today, ${esc(today)}</b>: ` : ""}<b>${n(top)}</b> people opened the join form and <b>${n(last)}</b> joined, so <b>${share(last, top)}</b> finished.</p>`;
+    const lead = `<p class="rv-funnel__lead">${from ? `From <b>${esc(from)}</b> to <b>today, ${esc(today)}</b>: ` : ""}<b>${n(top)}</b> people opened the join form${h.counts === "people" && h.visits ? ` (${n(h.visits)} visits)` : ""} and <b>${n(last)}</b> joined, so <b>${share(last, top)}</b> finished.${h.members_left_out ? ` ${n(h.members_left_out)} existing ${h.members_left_out === 1 ? "member" : "members"} who opened the link again ${h.members_left_out === 1 ? "isn't" : "aren't"} counted.` : ""}</p>`;
     const rows = steps.map((s, i) => {
       const name = s.name || "Step " + s.step, isLast = i === steps.length - 1;
       const said = i === 0 ? "opened the form" : isLast ? "joined" : "reached this step";
@@ -502,7 +503,7 @@
       return row + `<li class="rv-funnel__drop${i === worst ? " is-worst" : ""}">${i === worst ? "<b>Biggest drop.</b> " : ""}<b>${n(lost)} left here</b>: ${share(lost, s.sessions)} of the ${n(s.sessions)} who reached ${esc(name)}.${esc(typing)}</li>`;
     }).join("");
     return `${lead}<ol class="rv-funnel">${rows}</ol>
-    <p class="rv-muted">Each number is a person (one browser tab). Leaving before typing usually means the step put them off; leaving after typing usually means a question was hard. Phones don't always tell us when someone leaves, so the typing shares are close, not exact.</p>`;
+    <p class="rv-muted">${h.counts === "people" ? "Each number is a person (one phone or browser): opening the link again doesn't count twice, and someone who left and came back to join counts as joined." : "Each number is a person (one browser tab)."} Leaving before typing usually means the step put them off; leaving after typing usually means a question was hard. Phones don't always tell us when someone leaves, so the typing shares are close, not exact.</p>`;
   }
 
   const FIELD = { handle: "Instagram handle", consent: "Consent box", rates: "Rate", whatsapp: "WhatsApp", niches: "Niche",
