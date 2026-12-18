@@ -254,7 +254,8 @@
     view.querySelectorAll("[data-code]").forEach((b) => b.addEventListener("click", () => renderCode(b.dataset.code)));
   }
 
-  // first sign-in and "forgot password": a code to WhatsApp/SMS (when the provider is on) or email
+  // first sign-in and "forgot password": a code on WhatsApp (Indian numbers, when switched on) or by email.
+  // Phone codes go through Supabase's Send SMS hook to supabase/functions/send-sms, which sends them on WhatsApp.
   function renderCode(mode, step = "ask", id = null) {
     const forgot = mode === "forgot";
     const channels = [OPTS.phone && "phone", OPTS.email && "email"].filter(Boolean);
@@ -265,7 +266,7 @@
         <section class="ac-auth">
           <button class="ac-back" type="button" data-back>${I.back}<span>Back</span></button>
           <h1 class="ac-h1">${forgot ? "Reset your password" : "Get a sign-in code"}</h1>
-          <p class="ac-sub">${channels.includes("phone") ? "We'll send a 6-digit code to the WhatsApp number you joined with." : "We'll email you a 6-digit code. Use the email you added when you joined."}</p>
+          <p class="ac-sub">${channels.includes("phone") ? "We'll send a 6-digit code on WhatsApp, from Right Team, to the number you joined with." : "We'll email you a 6-digit code. Use the email you added when you joined."}</p>
           <form class="ac-form" id="askForm" novalidate>
             <label class="ac-label" for="cwho">${label}</label>
             <div class="ac-field"><input id="cwho" inputmode="${channels.includes("phone") ? "tel" : "email"}" autocomplete="username" required></div>
@@ -279,9 +280,10 @@
         e.preventDefault();
         const f = e.currentTarget, btn = $("button", f), v = asIdentity($("#cwho").value);
         if (!v || (v.phone && !OPTS.phone) || (v.email && !OPTS.email)) return errBox(f, channels.includes("phone") && !OPTS.email ? "Enter your WhatsApp number." : !OPTS.phone ? "Enter your email address." : "Enter your WhatsApp number or email.");
+        if (v.phone && !/^\+91[6-9]\d{9}$/.test(v.phone)) return errBox(f, OPTS.email ? "Codes on WhatsApp work for Indian (+91) numbers only. Use your email instead." : "Codes on WhatsApp work for Indian (+91) numbers only.");
         busy(btn, true, "Sending…"); errBox(f, "");
         try {
-          await authCall("POST", "otp", v.phone ? { phone: v.phone, channel: "whatsapp", create_user: true } : { email: v.email, create_user: true });
+          await authCall("POST", "otp", v.phone ? { phone: v.phone, create_user: true } : { email: v.email, create_user: true });
           lastSent = Date.now();
           renderCode(mode, "enter", v);
         } catch (err) {
@@ -295,30 +297,28 @@
       <section class="ac-auth">
         <button class="ac-back" type="button" data-back>${I.back}<span>Back</span></button>
         <h1 class="ac-h1">Enter the code</h1>
-        <p class="ac-sub">We sent a 6-digit code ${id.phone ? `on WhatsApp to <b>${esc(id.phone)}</b>` : `to <b>${esc(id.email)}</b>. Check spam too`}. It works for 10 minutes.</p>
+        <p class="ac-sub">We sent a 6-digit code ${id.phone ? `on WhatsApp to <b>${esc(id.phone)}</b>. Look for the message from Right Team and tap Copy code` : `to <b>${esc(id.email)}</b>. Check spam too`}. It works for 10 minutes.</p>
         <form class="ac-form" id="codeForm" novalidate>
           <label class="ac-label" for="code">6-digit code</label>
           <div class="ac-field ac-field--code"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div>
           <p class="ac-err" role="alert" hidden></p>
           <button class="ac-btn ac-btn--ink" type="submit">Continue</button>
-          ${id.phone ? `<button class="ac-btn ac-btn--plain" type="button" data-sms>Send by SMS instead</button>` : ""}
           <button class="ac-btn ac-btn--plain" type="button" data-again>Send a new code</button>
         </form>
       </section>`);
     $("[data-back]").addEventListener("click", () => renderCode(mode));
-    const resendBtns = () => view.querySelectorAll("[data-again], [data-sms]");
-    const resend = async (channel, btn) => {
+    const resendBtns = () => view.querySelectorAll("[data-again]");
+    const resend = async (btn) => {
       busy(btn, true, "Sending…");
       try {
-        await authCall("POST", "otp", id.phone ? { phone: id.phone, channel, create_user: true } : { email: id.email, create_user: true });
+        await authCall("POST", "otp", id.phone ? { phone: id.phone, create_user: true } : { email: id.email, create_user: true });
         lastSent = Date.now(); toast("New code sent.");
       } catch (err) { toast(capMsg(err) || (err.status === 429 ? "Please wait a minute before asking for another code." : "Couldn't send the code."), true); }
       busy(btn, false);
       cooldown(resendBtns());
     };
     cooldown(resendBtns());
-    $("[data-again]").addEventListener("click", (e) => resend("whatsapp", e.currentTarget));
-    const sms = $("[data-sms]"); sms && sms.addEventListener("click", (e) => resend("sms", e.currentTarget));
+    $("[data-again]").addEventListener("click", (e) => resend(e.currentTarget));
     $("#codeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.currentTarget, btn = $("button[type=submit]", f), code = $("#code").value.replace(/\D/g, "");
