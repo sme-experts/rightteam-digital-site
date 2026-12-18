@@ -82,3 +82,22 @@ The function only uses web-standard APIs, so it runs in Node with a stand-in for
 - Interakt answers: refused, rate-limited, unreachable;
 - missing secrets;
 - template override from secrets.
+
+## The join form (rightteam.in/join, step 1)
+
+New creators prove their number on step 1 while the switch `join_code_required` is on (`supabase/migrations/20261222000000_join_code.sql`):
+- **+91 numbers:** a code on WhatsApp. This uses the same Send SMS hook and template as above.
+- **Other countries:** a code by email. That email becomes theirs.
+- **Email box:** step 1 has an optional email box ("We'll send sign-in codes here too"). The thank-you screen no longer asks for an email.
+- **Server check:** the join only goes through with a matching sign-in. A trigger on `creator_private` refuses anything else, and refuses a number that has already joined.
+- **Account link:** the new profile is linked to that sign-in at once, so /account only asks them to set a password.
+- **Already joined:** if the number has already joined, step 1 says so and links to /account.
+
+Switch it on and off:
+
+```sql
+update public.feature_flags set enabled = true  where key = 'join_code_required';   -- on
+update public.feature_flags set enabled = false where key = 'join_code_required';   -- off: joins work as before
+```
+
+Compare Form health for a week before and after switching on. A code adds a step, so some people may leave step 1.

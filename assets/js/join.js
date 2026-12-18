@@ -1,6 +1,7 @@
 /* Creator join form (join.html), v3: private details first, Instagram last, in 3 steps.
    Step 0 Welcome: a picture, the promise and one button; skipped when a draft is saved (Back on step 1 returns to it).
-   Step 1 Contact: WhatsApp, country + state/region + city.
+   Step 1 Contact: WhatsApp (proved with a 6-digit code while join_code_required is on), optional email,
+     country + state/region + city.
    Step 2 Your content: niches, rate band, date of birth.
    Step 3 Instagram: handle, a preview of the profile as brands will see it, consent, Join.
    Next checks only the current step; Back and the phone's back button keep every answer.
@@ -14,6 +15,7 @@
    in this page's memory, for 2 hours: closing the tab ends it.
    Supabase (see supabase/migrations/20261209000000_join_end.sql):
      POST /rest/v1/rpc/handle_available, /rpc/join_creator, /rpc/add_creator_details
+     POST /rest/v1/rpc/join_options, /rpc/join_status; /auth/v1/otp, /auth/v1/verify (20261222000000_join_code.sql)
      POST /functions/v1/instagram  { action: "check" | "picture" }
      POST /storage/v1/object/creator-uploads/pending/<uuid>.jpg   (photo)
    Events go through assets/js/rt-core.js: field names and outcomes only, never answers. */
@@ -101,7 +103,7 @@
   };
   // which field each server-side hint belongs to
   const HINT_FIELD = { handle: "#handleField", name: "#nameField", ig_followers: "#igFollowersField", photo: "#photoField",
-    whatsapp: "#waField", country: "#countryField", state: "#stateField", city: "#cityField", niches: "[data-required=niches]",
+    whatsapp: "#waField", whatsapp_code: "#waField", already_joined: "#waField", country: "#countryField", state: "#stateField", city: "#cityField", niches: "[data-required=niches]",
     rates: "[data-required=rates]", date_of_birth: "#dobField", consent: "[data-required=consent]",
     email: "#emailField", yt_subscribers: "#ytSubsField", region: "#regionField",
     langs: "#langsField", gender: "#m-gender", brands: "#brandsField", style: "#m-style", audience_in: "#m-aud",
@@ -294,8 +296,9 @@
 
   /* ---------- API ---------- */
   const headers = (extra) => ({ apikey: KEY, Authorization: `Bearer ${KEY}`, ...extra });
-  async function rpc(fn, body) {
-    const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify(body) });
+  // bearer: the creator's own sign-in after the step 1 code check; otherwise the site's public key
+  async function rpc(fn, body, bearer) {
+    const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...headers({ "Content-Type": "application/json" }), ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => null);
     if (!r.ok) { const e = new Error((j && j.message) || "Request failed"); e.hint = j && j.hint; throw e; }
     return j;
@@ -503,6 +506,163 @@
   form.addEventListener("input", clearOnEdit);
   form.addEventListener("change", clearOnEdit);
   $$(".field", form).concat($$(".field", $("#moreForm"))).forEach((f) => setErr(f, false));   // link hints to their boxes
+  /* ---------- code check (step 1): while the database's join_code_required switch is on, the number is proved
+     with a 6-digit code. +91: on WhatsApp (Supabase phone sign-in; supabase/functions/send-sms sends it).
+     Other countries: by email, and that email becomes theirs. The sign-in stays in this page's memory and goes
+     with join_creator, which only accepts a matching one (20261222000000_join_code.sql). ---------- */
+  const TS_KEY = CFG.turnstileSiteKey || "", ACCT_SESSION = "rt-acct-session", WAIT_MS = 60000;
+  const vf = { on: false, auth: null, forKey: "", sentKey: "", lastSent: 0, joined: null };
+  const vbox = $("#verifyBox"), sendBtn = $("#sendCode"), codeField = $("#codeField"), codeIn = $("#j-code"), resendBtn = $("#resendCode"),
+    vEmailField = $("#vEmailField"), vEmail = $("#j-vemail"), codeOk = $("#codeOk"), codeJoined = $("#codeJoined"), email1Field = $("#email1Field");
+  const emailOk = (v) => /^[a-z0-9][^@\s]*@[^@\s]+\.[^@\s]+$/i.test(v) && v.length <= 254;
+  const isIndia = () => cc.value === "91";
+  const vEmailVal = () => vEmail.value.trim().toLowerCase();
+  const vKey = () => (isIndia() ? waFull() : `${waFull()}|${vEmailVal()}`);
+  const verified = () => !!vf.auth && vf.forKey === vKey() && !vf.joined;
+  function paintVerify() {
+    if (vbox) vbox.hidden = !vf.on;
+    if (!vf.on || !vbox) { email1Field.hidden = false; return; }
+    const india = isIndia(), done = !!vf.auth && vf.forKey === vKey(), waiting = !done && vf.sentKey === vKey();
+    vEmailField.hidden = india;
+    email1Field.hidden = !india;   // outside India the code's email is their email
+    if (!sendBtn.disabled) sendBtn.textContent = india ? "Send code on WhatsApp" : "Send code by email";
+    $("#codeHint").textContent = india ? "Sent on WhatsApp from Right Team. Tap Copy code, then paste it here. It works for 10 minutes."
+      : "Sent by email from Right Team. Check spam too. It works for 10 minutes.";
+    sendBtn.hidden = done || waiting;
+    codeField.hidden = !waiting;
+    codeOk.hidden = !done || !!vf.joined;
+    codeJoined.hidden = !(done && vf.joined);
+  }
+  // CAPTCHA (Cloudflare Turnstile) before a code is sent: Supabase checks the token (Attack Protection)
+  let tsLoad = null, tsWidget = null, tsWait = null;
+  const capErr = (m) => Object.assign(new Error(m), { code: "captcha" });
+  const loadTurnstile = () => tsLoad || (tsLoad = new Promise((res, rej) => {
+    if (window.turnstile) return res();
+    const sc = document.createElement("script");
+    sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true;
+    sc.onload = () => res();
+    sc.onerror = () => { tsLoad = null; rej(capErr("Couldn't load the security check. Check your connection and try again.")); };
+    document.head.appendChild(sc);
+  }));
+  async function captcha() {
+    await loadTurnstile();
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => finish(reject, capErr("The security check took too long. Please try again.")), 90000);
+      const finish = (fn, v) => { clearTimeout(t); tsWait = null; fn(v); };
+      tsWait = { ok: (v) => finish(resolve, v), bad: (e) => finish(reject, e) };
+      if (tsWidget === null) {
+        tsWidget = window.turnstile.render("#joinCaptcha", {
+          sitekey: TS_KEY, execution: "execute", appearance: "interaction-only", action: "join",
+          callback: (tok) => tsWait && tsWait.ok(tok),
+          "error-callback": () => { tsWait && tsWait.bad(capErr("The security check didn't pass. Please try again.")); return true; },
+          "timeout-callback": () => tsWait && tsWait.bad(capErr("The security check timed out. Please try again.")),
+        });
+      } else window.turnstile.reset(tsWidget);
+      window.turnstile.execute(tsWidget);
+    });
+  }
+  async function authCall(path, body) {
+    if (TS_KEY && path === "otp") body = { ...body, gotrue_meta_security: { captcha_token: await captcha() } };
+    const r = await fetch(`${API}/auth/v1/${path}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.msg || d.error_description || d.message || ""), { status: r.status, code: d.error_code || d.code || "" });
+    return d;
+  }
+  const asSession = (d) => ({ access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000,
+    phone: d.user && d.user.phone ? "+" + String(d.user.phone).replace(/^\+/, "") : "", email: (d.user && d.user.email) || "" });
+  // a form can stay open for over an hour: renew the sign-in before joining
+  async function freshToken() {
+    if (Date.now() < vf.auth.expires - 60000) return vf.auth.access;
+    try { const keep = vf.auth; vf.auth = { ...asSession(await authCall("token?grant_type=refresh_token", { refresh_token: keep.refresh })), phone: keep.phone, email: keep.email }; return vf.auth.access; }
+    catch { vf.auth = null; paintVerify(); throw Object.assign(new Error("Please verify your number again."), { hint: "whatsapp_code" }); }
+  }
+  // the account page (rightteam.in/account) picks this sign-in up, so it only asks for a password
+  const handOver = () => { try { if (vf.auth) localStorage.setItem(ACCT_SESSION, JSON.stringify(vf.auth)); } catch { /* private mode */ } };
+  let cdTimer = null;
+  function cooldown() {
+    clearInterval(cdTimer);
+    const tick = () => {
+      const left = Math.ceil((vf.lastSent + WAIT_MS - Date.now()) / 1000);
+      resendBtn.disabled = left > 0;
+      resendBtn.textContent = left > 0 ? `Send a new code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Send a new code";
+      if (left <= 0) clearInterval(cdTimer);
+    };
+    tick(); cdTimer = setInterval(tick, 1000);
+  }
+  async function sendCode(btn) {
+    const india = isIndia(), wm = waMsg();
+    if (wm) { setErr($("#waField"), true, wm); form.whatsapp.focus(); return; }
+    if (!india && !emailOk(vEmailVal())) { setErr(vEmailField, true); vEmail.focus(); return; }
+    if (!READY || btn.disabled) return;
+    if (vf.sentKey === vKey() && Date.now() - vf.lastSent < WAIT_MS) return;
+    btn.disabled = true; btn.textContent = "Sending…";
+    setErr($("#waField"), false); setErr(vEmailField, false); setErr(codeField, false);
+    try {
+      await authCall("otp", india ? { phone: waFull(), create_user: true } : { email: vEmailVal(), create_user: true });
+      vf.sentKey = vKey(); vf.lastSent = Date.now(); vf.auth = null; vf.joined = null;
+      core.log("form.code.sent", { channel: india ? "whatsapp" : "email", variant: VARIANT });
+      btn.disabled = false; paintVerify(); codeIn.value = ""; codeIn.focus(); cooldown();
+    } catch (err) {
+      btn.disabled = false; paintVerify(); if (btn === resendBtn) cooldown();
+      const msg = /captcha/i.test(`${err.code} ${err.message}`) ? (err.code === "captcha" ? err.message : "The security check didn't pass. Please try again.")
+        : err.status === 429 ? "Too many codes asked for. Please wait a few minutes."
+        : india ? "Couldn't send the code on WhatsApp. Check the number and try again." : "Couldn't send the code. Check the email and try again.";
+      setErr(btn === resendBtn ? codeField : india ? $("#waField") : vEmailField, true, msg);
+      core.log("form.code.fail", { stage: "send", status: err.status || 0, variant: VARIANT }, "warn");
+    }
+  }
+  let checking = false;
+  async function checkCode() {
+    const code = codeIn.value.replace(/\D/g, "");
+    if (checking) return;
+    if (code.length !== 6) { setErr(codeField, true); return; }
+    checking = true; codeIn.readOnly = true; setErr(codeField, false);
+    const india = isIndia(), key = vKey();
+    $("#codeHint").textContent = "Checking…";
+    try {
+      vf.auth = asSession(await authCall("verify", india ? { type: "sms", phone: waFull(), token: code } : { type: "email", email: vEmailVal(), token: code }));
+      vf.forKey = key; vf.joined = null;
+      core.log("form.code.ok", { channel: india ? "whatsapp" : "email", variant: VARIANT });
+      try {
+        const st = await rpc("join_status", {}, vf.auth.access);
+        if (st && st.joined) {
+          vf.joined = st; handOver();
+          codeJoined.innerHTML = `This number has already joined${st.handle ? ` as <b>@${escT(st.handle)}</b>` : ""}. <a href="account">Manage your profile</a> instead.`;
+          core.log("form.code.already", { variant: VARIANT });
+        }
+      } catch { /* the join itself refuses a second profile */ }
+      setErr($("#waField"), false);
+    } catch (err) {
+      vf.auth = null;
+      setErr(codeField, true, err.status === 429 ? "Too many tries. Please wait a few minutes." : "That code didn't work or has expired. Check it, or send a new one.");
+      core.log("form.code.fail", { stage: "verify", status: err.status || 0, variant: VARIANT }, "warn");
+    } finally {
+      checking = false; codeIn.readOnly = false; paintVerify();
+      if (!codeField.hidden) codeIn.select(); else if (!codeOk.hidden) codeOk.scrollIntoView({ block: "nearest" });
+    }
+  }
+  // step 1's check: shown on the code box when it's open, else on the number
+  const vSel = () => (vf.joined ? "#waField" : !codeField.hidden ? "#codeField" : !isIndia() && !emailOk(vEmailVal()) ? "#vEmailField" : "#waField");
+  const vMsg = () => (vf.joined ? "This number has already joined. Manage your profile at rightteam.in/account."
+    : !codeField.hidden ? "Enter the 6-digit code we sent."
+    : !isIndia() && !emailOk(vEmailVal()) ? "Enter your email: we'll send your code there."
+    : `Verify your number: tap “${isIndia() ? "Send code on WhatsApp" : "Send code by email"}”.`);
+  if (vbox) {
+    sendBtn.addEventListener("click", () => sendCode(sendBtn));
+    resendBtn.addEventListener("click", () => sendCode(resendBtn));
+    codeIn.addEventListener("input", () => {
+      const d = codeIn.value.replace(/\D/g, "").slice(0, 6);
+      if (codeIn.value !== d) codeIn.value = d;
+      if (d.length === 6) checkCode();
+    });
+    codeIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkCode(); } });
+    vEmail.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); sendCode(sendBtn); } });
+    [form.whatsapp, vEmail].forEach((el) => el.addEventListener("input", paintVerify));
+    cc.addEventListener("change", paintVerify);
+    paintVerify();
+    if (READY) rpc("join_options", {}).then((o) => { vf.on = !!(o && o.code_required); paintVerify(); }).catch(() => { /* off: joins as before */ });
+  }
+
   /* ---------- welcome screen (step 0): new visitors see it first; someone with a saved draft already said yes once,
      so they go straight to the form. join.html shows the welcome and hides the form until this runs. ---------- */
   const welcome = $("#joinWelcome"), flow = $("#joinFlow");
@@ -517,6 +677,8 @@
     const f = form.elements, india = country.value === "India";
     return [
       ["whatsapp", "#waField", () => waMsg() === "", () => waMsg()],
+      ["whatsapp_code", vSel(), () => !vf.on || waMsg() !== "" || verified(), vMsg],
+      ["email", "#email1Field", () => email1Field.hidden || !f.email.value.trim() || emailOk(f.email.value.trim())],
       ["country", "#countryField", () => OPT.countries.includes(country.value)],
       ["state", "#stateField", () => !india || OPT.states.includes(f.state.value)],
       ["city", "#cityField", () => f.city.value.trim().length >= 2],
@@ -649,6 +811,9 @@
     return p;
   };
   const showServerError = (err, statusEl, stage) => {
+    if (err.hint === "whatsapp_code" || err.hint === "already_joined") {   // the switch went on while the page was open, or a stale sign-in
+      vf.on = true; if (err.hint === "whatsapp_code") vf.auth = null; paintVerify();
+    }
     const sel = HINT_FIELD[err.hint];
     core.log(stage === 1 ? "form.submit.fail" : "form.details.fail",
       { hint: err.hint || (navigator.onLine === false ? "offline" : "network"), kind: err.kind || "", variant: VARIANT },
@@ -674,13 +839,14 @@
   // The lookup can be cleaned up while a tab stays open for many hours: the server then asks for a typed
   // name. If the page was showing "Is this you?", look the handle up again and retry once, quietly.
   async function joinOnce(photoPath) {
-    try { return await rpc("join_creator", { p: payload(photoPath) }); }
+    const bearer = vf.auth && verified() ? await freshToken() : undefined;
+    try { return await rpc("join_creator", { p: payload(photoPath) }, bearer); }
     catch (err) {
       if (ig.state !== "found" || !["name", "ig_followers"].includes(err.hint)) throw err;
       core.log("form.submit.retry", { hint: err.hint, variant: VARIANT });
       await lookupHandle();
       if (ig.state !== "found") throw err;   // Instagram didn't answer this time: the manual boxes are now shown
-      return rpc("join_creator", { p: payload(photoPath) });
+      return rpc("join_creator", { p: payload(photoPath) }, bearer);
     }
   }
   // Save the Instagram picture into our storage right away. If this fails, the hourly job does it.
@@ -712,6 +878,12 @@
       joined = await joinOnce(photoPath);
       finished = true;
       if (joined && joined.picture_pending) savePicture(joined.id);
+      // the email from step 1 (India; outside India the code's email is already saved), and the sign-in for /account
+      const em = !email1Field.hidden && form.elements.email.value.trim();
+      if (em && emailOk(em) && joined && joined.token) rpc("add_creator_details", { p_id: joined.id, p_token: joined.token, p: { email: em } })
+        .catch(() => core.log("form.details.fail", { hint: "email_step1", variant: VARIANT }, "warn"));
+      if (em || (vf.auth && vf.auth.email)) saved.email = true;
+      if (vf.auth && verified()) handOver();
       try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
       core.log("form.submit.ok", { ms: Date.now() - t0, variant: VARIANT, status: ig.state });
       core.log("form.step.view", { step: STEPS + 1, variant: VARIANT });   // the "You're in" screen

@@ -1248,6 +1248,20 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 
 .join__where .field-row { align-items: start; }
 
+/* step 1: the 6-digit code that proves the number (join.js, "code check") */
+.join__verify { display: grid; gap: 12px; margin-top: -6px; }
+.join__send { justify-self: start; min-height: 46px; padding: 0 20px; border-radius: var(--r-pill); border: 0; background: var(--ink); color: #fff; font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+.join__send:disabled { opacity: .55; cursor: default; }
+.join__send[hidden] { display: none; }
+#codeField input { font-size: 1.35rem; letter-spacing: .35em; font-variant-numeric: tabular-nums; max-width: 240px; }
+.join__resend { justify-self: start; min-height: 40px; font-size: 0.9rem; color: var(--muted); }
+.join__resend:disabled { text-decoration: none; cursor: default; }
+.join__verified { margin: 0; display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 8px 14px; border-radius: var(--r-pill); background: var(--lime); color: var(--ink); font-weight: 700; font-size: 0.92rem; }
+.join__verified svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.join__already { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--tint); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
+.join__already a { font-weight: 700; }
+.join__captcha:empty { display: none; }
+
 /* phones: one column, the form on a panel pulled up over the picture, Continue full width at the bottom */
 @media (max-width: 860px) {
   body[data-page="join"] .page-hero { padding-top: 56px; gap: 0; }

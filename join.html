@@ -24,13 +24,13 @@
   <meta name="twitter:description" content="3 short steps, about a minute. Free to join, and your number stays private.">
   <meta name="twitter:image" content="https://rightteam.in/assets/img/og-join-v2.jpg">
   <meta name="twitter:image:alt" content="Right Team Digital: Get paid brand campaigns. An illustrated crowd of young Indian creators. Free to join.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="assets/img/rt-logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=62">
+  <link rel="stylesheet" href="assets/css/site.css?v=63">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -86,6 +86,22 @@
               <input id="j-wa" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="98765 43210" required>
             </div>
             <span class="form-error" data-msg="Enter your WhatsApp number.">Enter your WhatsApp number.</span></div>
+
+          <!-- the number is checked with a 6-digit code: on WhatsApp for +91, by email elsewhere (join.js shows this
+               only while the database's join_code_required switch is on) -->
+          <div class="join__verify" id="verifyBox" hidden>
+            <div class="field" id="vEmailField" hidden><label for="j-vemail">Email for your code</label><span class="hint">Codes on WhatsApp work for Indian numbers, so we'll email yours.</span>
+              <input id="j-vemail" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email"><span class="form-error">Enter a valid email address.</span></div>
+            <button type="button" class="join__send" id="sendCode">Send code on WhatsApp</button>
+            <div class="field" id="codeField" hidden><label for="j-code">6-digit code</label><span class="hint" id="codeHint">Sent on WhatsApp from Right Team. It works for 10 minutes.</span>
+              <input id="j-code" data-allow="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="14"><span class="form-error" data-msg="Enter the 6-digit code we sent.">Enter the 6-digit code we sent.</span>
+              <button type="button" class="join__link join__resend" id="resendCode">Send a new code</button></div>
+            <p class="join__verified" id="codeOk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Number verified</span></p>
+            <p class="join__already" id="codeJoined" role="status" hidden></p>
+            <div class="join__captcha" id="joinCaptcha"></div>
+          </div>
+          <div class="field" id="email1Field"><label for="j-email">Email <span class="join__opt">(optional)</span></label><span class="hint">We'll send sign-in codes here too.</span>
+            <input id="j-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email"><span class="form-error">Enter a valid email address.</span></div>
 
           <!-- where they're based: India is assumed; "Live elsewhere?" opens the country list -->
           <div class="join__where" role="group" aria-labelledby="whereTitle">
@@ -209,7 +225,7 @@
                 <label class="join__other">Other languages<input id="m-lang-other" name="lang_other" data-allow="places" maxlength="120" placeholder="e.g. Garhwali, Swahili"></label>
               </details>
             </fieldset>
-            <div class="field" id="emailField"><label for="m-email">Email</label><input id="m-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
+            <div class="field" id="emailField" hidden><label for="m-email">Email</label><input id="m-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email"><span class="form-error">Enter a valid email address.</span></div>
 
             <details class="join__fold join__fold--big"><summary>More details (optional)</summary>
               <div class="join__fold-body">
@@ -252,6 +268,6 @@
 <script src="assets/js/content.js?v=44"></script>
 <script src="assets/js/site.js?v=45"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=22"></script>
+<script src="assets/js/join.js?v=23"></script>
 </body>
 </html>
