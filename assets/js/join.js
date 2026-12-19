@@ -600,7 +600,7 @@
     try {
       await authCall("otp", india ? { phone: waFull(), create_user: true } : { email: vEmailVal(), create_user: true });
       vf.sentKey = vKey(); vf.lastSent = Date.now(); vf.auth = null; vf.joined = null;
-      core.log("form.code.sent", { channel: india ? "whatsapp" : "email", variant: VARIANT });
+      core.log("form.code.sent", { kind: india ? "whatsapp" : "email", variant: VARIANT });
       btn.disabled = false; paintVerify(); codeIn.value = ""; codeIn.focus(); cooldown();
     } catch (err) {
       btn.disabled = false; paintVerify(); if (btn === resendBtn) cooldown();
@@ -608,7 +608,7 @@
         : err.status === 429 ? "Too many codes asked for. Please wait a few minutes."
         : india ? "Couldn't send the code on WhatsApp. Check the number and try again." : "Couldn't send the code. Check the email and try again.";
       setErr(btn === resendBtn ? codeField : india ? $("#waField") : vEmailField, true, msg);
-      core.log("form.code.fail", { stage: "send", status: err.status || 0, variant: VARIANT }, "warn");
+      core.log("form.code.fail", { kind: `${india ? "whatsapp" : "email"}_send`, status: err.status || 0, code: String(err.code || "").slice(0, 40), variant: VARIANT }, "warn");
     }
   }
   let checking = false;
@@ -622,7 +622,7 @@
     try {
       vf.auth = asSession(await authCall("verify", india ? { type: "sms", phone: waFull(), token: code } : { type: "email", email: vEmailVal(), token: code }));
       vf.forKey = key; vf.joined = null;
-      core.log("form.code.ok", { channel: india ? "whatsapp" : "email", variant: VARIANT });
+      core.log("form.code.ok", { kind: india ? "whatsapp" : "email", variant: VARIANT });
       try {
         const st = await rpc("join_status", {}, vf.auth.access);
         if (st && st.joined) {
@@ -635,7 +635,7 @@
     } catch (err) {
       vf.auth = null;
       setErr(codeField, true, err.status === 429 ? "Too many tries. Please wait a few minutes." : "That code didn't work or has expired. Check it, or send a new one.");
-      core.log("form.code.fail", { stage: "verify", status: err.status || 0, variant: VARIANT }, "warn");
+      core.log("form.code.fail", { kind: `${india ? "whatsapp" : "email"}_verify`, status: err.status || 0, code: String(err.code || "").slice(0, 40), variant: VARIANT }, "warn");
     } finally {
       checking = false; codeIn.readOnly = false; paintVerify();
       if (!codeField.hidden) codeIn.select(); else if (!codeOk.hidden) codeOk.scrollIntoView({ block: "nearest" });
