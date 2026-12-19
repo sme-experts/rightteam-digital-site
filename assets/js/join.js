@@ -511,7 +511,7 @@
      Other countries: by email, and that email becomes theirs. The sign-in stays in this page's memory and goes
      with join_creator, which only accepts a matching one (20261222000000_join_code.sql). ---------- */
   const TS_KEY = CFG.turnstileSiteKey || "", ACCT_SESSION = "rt-acct-session", WAIT_MS = 60000;
-  const vf = { on: false, auth: null, forKey: "", sentKey: "", lastSent: 0, joined: null };
+  const vf = { on: false, sending: false, auth: null, forKey: "", sentKey: "", lastSent: 0, joined: null };
   const vbox = $("#verifyBox"), sendBtn = $("#sendCode"), codeField = $("#codeField"), codeIn = $("#j-code"), resendBtn = $("#resendCode"),
     vEmailField = $("#vEmailField"), vEmail = $("#j-vemail"), codeOk = $("#codeOk"), codeJoined = $("#codeJoined"), email1Field = $("#email1Field");
   const emailOk = (v) => /^[a-z0-9][^@\s]*@[^@\s]+\.[^@\s]+$/i.test(v) && v.length <= 254;
@@ -526,7 +526,8 @@
     vEmailField.hidden = india;
     email1Field.hidden = !india;   // outside India the code's email is their email
     if (!sendBtn.disabled) sendBtn.textContent = india ? "Send code on WhatsApp" : "Send code by email";
-    $("#codeHint").textContent = india ? "Sent on WhatsApp from Right Team. Tap Copy code, then paste it here. It works for 10 minutes."
+    $("#codeHint").textContent = vf.sending ? (india ? "Sending your code on WhatsApp…" : "Sending your code by email…")
+      : india ? "Sent on WhatsApp from Right Team. Tap Copy code, then paste it here. It works for 10 minutes."
       : "Sent by email from Right Team. Check spam too. It works for 10 minutes.";
     sendBtn.hidden = done || waiting;
     codeField.hidden = !waiting;
@@ -561,8 +562,43 @@
       window.turnstile.execute(tsWidget);
     });
   }
+  // The check is solved in the background as soon as the code box can be used, so "Send code" doesn't wait for it.
+  // A token is good for 300 s and works once (Cloudflare's rules).
+  const TOKEN_FRESH_MS = 240000;   // renew a minute before Cloudflare's 300 s expiry
+  const MAX_RENEWALS = 4;          // an idle tab stops renewing after ~20 minutes; a tap then solves one on demand
+  let tsToken = null, tsAt = 0, tsPending = null, tsRenewals = 0, tsRenewTimer = null;
+  const prefetchToken = () => {
+    if (!TS_KEY || tsPending || (tsToken && Date.now() - tsAt < TOKEN_FRESH_MS)) return tsPending;
+    tsPending = captcha()
+      .then((t) => { tsToken = t; tsAt = Date.now(); })
+      .catch(() => { tsToken = null; })            // a tap tries again and shows the reason
+      .finally(() => { tsPending = null; });
+    clearTimeout(tsRenewTimer);
+    tsRenewTimer = setTimeout(() => {
+      if (tsRenewals++ < MAX_RENEWALS && !document.hidden) { tsToken = null; prefetchToken(); }
+    }, TOKEN_FRESH_MS);
+    return tsPending;
+  };
+  async function takeToken() {
+    if (tsPending) await tsPending;
+    let t = tsToken && Date.now() - tsAt < TOKEN_FRESH_MS ? tsToken : null;
+    tsToken = null;
+    if (!t) {   // none ready: solve one now, marked as in progress so a renewal doesn't start a second one
+      const now = captcha();
+      tsPending = now.then(() => {}, () => {}).finally(() => { tsPending = null; });
+      t = await now;
+    }
+    setTimeout(prefetchToken, 1500);   // ready for "Send a new code"
+    return t;
+  }
+  // wake the send-sms function (it sleeps when idle and takes ~0.6 s to start); answers 405, costs nothing
+  let warmed = false;
+  const warmUp = () => {
+    if (warmed || !READY) return; warmed = true;
+    fetch(`${API}/functions/v1/send-sms`, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+  };
   async function authCall(path, body) {
-    if (TS_KEY && path === "otp") body = { ...body, gotrue_meta_security: { captcha_token: await captcha() } };
+    if (TS_KEY && path === "otp") body = { ...body, gotrue_meta_security: { captcha_token: await takeToken() } };
     const r = await fetch(`${API}/auth/v1/${path}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.msg || d.error_description || d.message || ""), { status: r.status, code: d.error_code || d.code || "" });
@@ -594,21 +630,24 @@
     if (wm) { setErr($("#waField"), true, wm); form.whatsapp.focus(); return; }
     if (!india && !emailOk(vEmailVal())) { setErr(vEmailField, true); vEmail.focus(); return; }
     if (!READY || btn.disabled) return;
-    if (vf.sentKey === vKey() && Date.now() - vf.lastSent < WAIT_MS) return;
-    btn.disabled = true; btn.textContent = "Sending…";
+    if (vf.sending || (vf.sentKey === vKey() && Date.now() - vf.lastSent < WAIT_MS)) return;
     setErr($("#waField"), false); setErr(vEmailField, false); setErr(codeField, false);
+    // open the code box at once; the code arrives on its own time. A failure puts the button back.
+    const before = { sentKey: vf.sentKey, lastSent: vf.lastSent }, t0 = Date.now(), key = vKey();
+    vf.sending = true; vf.sentKey = key; vf.lastSent = t0; vf.auth = null; vf.joined = null;
+    paintVerify(); codeIn.value = ""; codeIn.focus(); cooldown();
     try {
       await authCall("otp", india ? { phone: waFull(), create_user: true } : { email: vEmailVal(), create_user: true });
-      vf.sentKey = vKey(); vf.lastSent = Date.now(); vf.auth = null; vf.joined = null;
-      core.log("form.code.sent", { kind: india ? "whatsapp" : "email", variant: VARIANT });
-      btn.disabled = false; paintVerify(); codeIn.value = ""; codeIn.focus(); cooldown();
+      vf.sending = false; paintVerify();
+      core.log("form.code.sent", { kind: india ? "whatsapp" : "email", ms: Date.now() - t0, variant: VARIANT });
     } catch (err) {
-      btn.disabled = false; paintVerify(); if (btn === resendBtn) cooldown();
+      vf.sending = false; vf.sentKey = btn === resendBtn ? key : before.sentKey; vf.lastSent = btn === resendBtn ? before.lastSent : 0;
+      paintVerify(); cooldown();
       const msg = /captcha/i.test(`${err.code} ${err.message}`) ? (err.code === "captcha" ? err.message : "The security check didn't pass. Please try again.")
         : err.status === 429 ? "Too many codes asked for. Please wait a few minutes."
         : india ? "Couldn't send the code on WhatsApp. Check the number and try again." : "Couldn't send the code. Check the email and try again.";
       setErr(btn === resendBtn ? codeField : india ? $("#waField") : vEmailField, true, msg);
-      core.log("form.code.fail", { kind: `${india ? "whatsapp" : "email"}_send`, status: err.status || 0, code: String(err.code || "").slice(0, 40), variant: VARIANT }, "warn");
+      core.log("form.code.fail", { kind: `${india ? "whatsapp" : "email"}_send`, status: err.status || 0, code: String(err.code || "").slice(0, 40), ms: Date.now() - t0, variant: VARIANT }, "warn");
     }
   }
   let checking = false;
@@ -660,7 +699,10 @@
     [form.whatsapp, vEmail].forEach((el) => el.addEventListener("input", paintVerify));
     cc.addEventListener("change", paintVerify);
     paintVerify();
-    if (READY) rpc("join_options", {}).then((o) => { vf.on = !!(o && o.code_required); paintVerify(); }).catch(() => { /* off: joins as before */ });
+    if (READY) rpc("join_options", {}).then((o) => {
+      vf.on = !!(o && o.code_required); paintVerify();
+      if (vf.on) { warmUp(); prefetchToken(); }
+    }).catch(() => { /* off: joins as before */ });
   }
 
   /* ---------- welcome screen (step 0): new visitors see it first; someone with a saved draft already said yes once,
@@ -812,7 +854,7 @@
   };
   const showServerError = (err, statusEl, stage) => {
     if (err.hint === "whatsapp_code" || err.hint === "already_joined") {   // the switch went on while the page was open, or a stale sign-in
-      vf.on = true; if (err.hint === "whatsapp_code") vf.auth = null; paintVerify();
+      vf.on = true; if (err.hint === "whatsapp_code") vf.auth = null; paintVerify(); warmUp(); prefetchToken();
     }
     const sel = HINT_FIELD[err.hint];
     core.log(stage === 1 ? "form.submit.fail" : "form.details.fail",

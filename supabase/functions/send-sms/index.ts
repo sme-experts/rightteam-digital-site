@@ -23,7 +23,10 @@
 
 const INTERAKT_URL = "https://api.interakt.ai/v1/public/message/";
 const MAX_SKEW_S = 5 * 60;          // Standard Webhooks: refuse requests older or newer than 5 minutes
-const INTERAKT_TIMEOUT_MS = 8000;   // Supabase waits only a few seconds for a hook; answer before it gives up
+const INTERAKT_TIMEOUT_MS = 8000;   // the whole Interakt call, including any part that finishes in the background
+const ANSWER_BY_MS = 2500;          // Supabase holds the creator's "Send code" tap open while it waits for this hook
+                                    // (and gives up at about 5 s): after 2.5 s we answer OK and let Interakt finish
+                                    // in the background. Quick refusals (no credit, bad number) still come back as errors.
 
 const env = (k: string) => (Deno.env.get(k) || "").trim();
 
@@ -78,6 +81,21 @@ export async function handler(req: Request): Promise<Response> {
   const apiKey = env("INTERAKT_API_KEY").replace(/^Basic\s+/i, "");
   if (!apiKey) { console.error("send-sms: INTERAKT_API_KEY is not set"); return reply(500, "Couldn't send the code."); }
 
+  const sending = sendTemplate(apiKey, mobile, otp);
+  const slow = new Promise<"slow">((res) => setTimeout(() => res("slow"), ANSWER_BY_MS));
+  const first = await Promise.race([sending, slow]);
+  if (first === "slow") {
+    // keep the function alive until Interakt answers; its result is logged there
+    const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+    rt?.waitUntil?.(sending);
+    return reply(200);
+  }
+  return first;
+}
+
+// Interakt's Send Template API; resolves to the answer for Supabase (never throws)
+async function sendTemplate(apiKey: string, mobile: string, otp: string): Promise<Response> {
+  const t0 = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), INTERAKT_TIMEOUT_MS);
   try {
@@ -92,6 +110,8 @@ export async function handler(req: Request): Promise<Response> {
       }),
     });
     const d = await r.json().catch(() => ({}));
+    const ms = Date.now() - t0;
+    if (ms > ANSWER_BY_MS) console.log("send-sms: Interakt slow", ms, "ms", r.ok && d && d.result === true ? "sent" : "refused");
     if (r.ok && d && d.result === true) return reply(200);
     // log what Interakt said (no number, no code) so a missing wallet balance or template is visible
     console.error("send-sms: Interakt refused", r.status, String((d && d.message) || "").slice(0, 200));
