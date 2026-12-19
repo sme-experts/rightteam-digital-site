@@ -545,6 +545,11 @@
     sc.onerror = () => { tsLoad = null; rej(capErr("Couldn't load the security check. Check your connection and try again.")); };
     document.head.appendChild(sc);
   }));
+  const capAsk = (on) => {
+    const box = $("#joinCaptcha"), ask = $("#captchaAsk");
+    box.classList.toggle("is-asking", on); if (ask) ask.hidden = !on;
+    if (on) box.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
   async function captcha() {
     await loadTurnstile();
     return new Promise((resolve, reject) => {
@@ -557,6 +562,9 @@
           callback: (tok) => tsWait && tsWait.ok(tok),
           "error-callback": () => { tsWait && tsWait.bad(capErr("The security check didn't pass. Please try again.")); return true; },
           "timeout-callback": () => tsWait && tsWait.bad(capErr("The security check timed out. Please try again.")),
+          // Cloudflare is unsure and shows its box: give it room and say what it is
+          "before-interactive-callback": () => capAsk(true),
+          "after-interactive-callback": () => capAsk(false),
         });
       } else window.turnstile.reset(tsWidget);
       window.turnstile.execute(tsWidget);
@@ -569,6 +577,8 @@
   let tsToken = null, tsAt = 0, tsPending = null, tsRenewals = 0, tsRenewTimer = null;
   const prefetchToken = () => {
     if (!TS_KEY || tsPending || (tsToken && Date.now() - tsAt < TOKEN_FRESH_MS)) return tsPending;
+    // not while the welcome screen shows: if Cloudflare asks for a tap, its box must be on screen (showStep(1) starts it)
+    const flowEl = document.getElementById("joinFlow"); if (flowEl && flowEl.hidden) return tsPending;
     tsPending = captcha()
       .then((t) => { tsToken = t; tsAt = Date.now(); })
       .catch(() => { tsToken = null; })            // a tap tries again and shows the reason
@@ -805,10 +815,11 @@
       return;
     }
     step = n; reached = Math.max(reached, n);
+    if (n === 1 && vf.on) prefetchToken();   // the security check starts once the form is on screen
     sections.forEach((sec) => { sec.hidden = +sec.dataset.step !== n; });
     $("#stepCount").textContent = `Step ${n} of ${STEPS}`;
     bar.forEach((li, i) => { li.classList.toggle("is-on", i < n); if (i === n - 1) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
-    back.hidden = n === 1;
+    back.hidden = n === 1 && !welcome;   // step 1 goes back to the welcome screen
     $("#joinNextLabel").textContent = nextLabel(n);
     say(status, "");
     if (push) history.pushState({ joinStep: n }, "", n > 1 ? `#step-${n}` : location.pathname + location.search);
@@ -830,8 +841,54 @@
     const n = e.state && Number.isInteger(e.state.joinStep) ? e.state.joinStep : 1;
     showStep(Math.min(n, reached), { push: false });
   });
-  history.replaceState({ joinStep: atWelcome ? 0 : 1 }, "", location.pathname + location.search);
+  // a saved draft opens on step 1: put the welcome screen under it, so Back (ours or the phone's) has somewhere to go
+  if (welcome && !atWelcome) {
+    history.replaceState({ joinStep: 0 }, "", location.pathname + location.search);
+    history.pushState({ joinStep: 1 }, "", location.pathname + location.search);
+  } else history.replaceState({ joinStep: atWelcome ? 0 : 1 }, "", location.pathname + location.search);
   if (welcome) $("#welcomeGo").addEventListener("click", () => showStep(1));
+
+  /* ---------- phones: the on-screen keyboard ---------- */
+  // While a text box has the keyboard open, Continue stops floating at the bottom (it would sit behind the keyboard or
+  // over the box being typed in) and the box is kept in view above the keyboard. Touch screens only.
+  const TEXTY = "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), textarea";
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const vv = window.visualViewport;
+  const typingIn = (el) => !!(el && el.matches && el.matches(TEXTY) && form.contains(el));
+  const keepInView = () => {
+    const el = document.activeElement;
+    if (!typingIn(el)) return;
+    const r = el.getBoundingClientRect(), top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
+    if (r.top < top + 70 || r.bottom > top + h - 16) el.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+  };
+  let kbTimer = null;
+  if (touch) {
+    form.addEventListener("focusin", (e) => {
+      if (!typingIn(e.target)) return;
+      clearTimeout(kbTimer); document.documentElement.classList.add("kb-open");
+      setTimeout(keepInView, 350);   // after the keyboard has slid up
+    });
+    // moving to the next box is a focusout then a focusin: close only when no text box has focus
+    form.addEventListener("focusout", () => {
+      clearTimeout(kbTimer);
+      kbTimer = setTimeout(() => { if (!typingIn(document.activeElement)) document.documentElement.classList.remove("kb-open"); }, 120);
+    });
+    if (vv) vv.addEventListener("resize", () => { if (document.documentElement.classList.contains("kb-open")) keepInView(); });
+  }
+  // Enter / "Next" on the keyboard: on to the next box of this step (or "Send code"); after the last one, Continue.
+  // The username, code and code-email boxes keep their own Enter.
+  const OWN_ENTER = new Set(["j-handle", "j-code", "j-vemail"]);
+  form.addEventListener("keydown", (e) => {
+    const el = e.target;
+    if (e.key !== "Enter" || e.isComposing || !el.matches || !el.matches("input") || OWN_ENTER.has(el.id) || /checkbox|radio|file/.test(el.type)) return;
+    const sec = el.closest(".join-step"); if (!sec) return;
+    const items = $$("input, select, button.join__send", sec).filter((x) =>
+      !x.disabled && x.type !== "hidden" && !/checkbox|radio|file/.test(x.type) && x.tabIndex !== -1 && !x.closest("[hidden]") && x.getClientRects().length);
+    const nextEl = items[items.indexOf(el) + 1];
+    e.preventDefault();
+    if (!nextEl) { if (form.requestSubmit) form.requestSubmit(); else $("#joinNext").click(); return; }
+    if (nextEl.matches("button")) nextEl.click(); else nextEl.focus();
+  });
 
   addEventListener("pagehide", () => {
     if (touched && !finished) { core.log("form.abandon", { step, ms: Date.now() - t0, variant: VARIANT }); core.flush(true); }

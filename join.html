@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=63">
+  <link rel="stylesheet" href="assets/css/site.css?v=64">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -70,7 +70,11 @@
 
         <!-- progress: which of the 3 steps this is -->
         <div class="join__steps" id="joinSteps">
-          <p class="join__steps-count" id="stepCount" aria-live="polite">Step 1 of 3</p>
+          <!-- Back on every step: phones without a back button (iPhone, Instagram's browser) still have a way back -->
+          <div class="join__steps-top">
+            <button class="join__back" type="button" id="joinBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
+            <p class="join__steps-count" id="stepCount" aria-live="polite">Step 1 of 3</p>
+          </div>
           <ol class="join__steps-bar">
             <li class="is-on" aria-current="step"><span>Contact</span></li>
             <li><span>Your content</span></li>
@@ -83,7 +87,7 @@
           <div class="field" id="waField"><label for="j-wa">WhatsApp number</label><span class="hint">Pick your country code, then type your number</span>
             <div class="join__phone">
               <div class="join__cc"><span class="join__cc-show" id="ccShow" aria-hidden="true">+91</span><select id="j-cc" name="wa_cc" aria-label="Country code"></select></div>
-              <input id="j-wa" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="98765 43210" required>
+              <input id="j-wa" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="next" maxlength="20" placeholder="98765 43210" required>
             </div>
             <span class="form-error" data-msg="Enter your WhatsApp number.">Enter your WhatsApp number.</span></div>
 
@@ -91,24 +95,25 @@
                only while the database's join_code_required switch is on) -->
           <div class="join__verify" id="verifyBox" hidden>
             <div class="field" id="vEmailField" hidden><label for="j-vemail">Email for your code</label><span class="hint">Codes on WhatsApp work for Indian numbers, so we'll email yours.</span>
-              <input id="j-vemail" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email"><span class="form-error">Enter a valid email address.</span></div>
+              <input id="j-vemail" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email" enterkeyhint="send"><span class="form-error">Enter a valid email address.</span></div>
             <button type="button" class="join__send" id="sendCode">Send code on WhatsApp</button>
             <div class="field" id="codeField" hidden><label for="j-code">6-digit code</label><span class="hint" id="codeHint">Sent on WhatsApp from Right Team. It works for 10 minutes.</span>
-              <input id="j-code" data-allow="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="14"><span class="form-error" data-msg="Enter the 6-digit code we sent.">Enter the 6-digit code we sent.</span>
+              <input id="j-code" data-allow="digits" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="14"><span class="form-error" data-msg="Enter the 6-digit code we sent.">Enter the 6-digit code we sent.</span>
               <button type="button" class="join__link join__resend" id="resendCode">Send a new code</button></div>
             <p class="join__verified" id="codeOk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Number verified</span></p>
             <p class="join__already" id="codeJoined" role="status" hidden></p>
+            <p class="join__captcha-ask" id="captchaAsk" hidden>Quick security check: tap the box below.</p>
             <div class="join__captcha" id="joinCaptcha"></div>
           </div>
           <div class="field" id="email1Field"><label for="j-email">Email <span class="join__opt">(optional)</span></label><span class="hint">We'll send sign-in codes here too.</span>
-            <input id="j-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email"><span class="form-error">Enter a valid email address.</span></div>
+            <input id="j-email" name="email" data-allow="email" maxlength="254" type="email" autocomplete="email" inputmode="email" enterkeyhint="next"><span class="form-error">Enter a valid email address.</span></div>
 
           <!-- where they're based: India is assumed; "Live elsewhere?" opens the country list -->
           <div class="join__where" role="group" aria-labelledby="whereTitle">
             <p class="join__where-title" id="whereTitle">Where are you based?</p>
             <div class="field" id="countryField" hidden><label for="j-country">Country</label><select id="j-country" name="country" data-options="countries" autocomplete="country-name" required></select><span class="form-error">Choose your country.</span></div>
             <div class="field-row">
-              <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" data-allow="name" autocomplete="address-level2" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
+              <div class="field" id="cityField"><label for="j-city">City or town</label><input id="j-city" name="city" data-allow="name" autocomplete="address-level2" enterkeyhint="next" required maxlength="60"><span class="form-error">Enter your city or town.</span></div>
               <div class="field" id="stateField"><label for="j-state">State</label><select id="j-state" name="state" data-options="states" required></select><span class="form-error">Choose your state.</span></div>
               <div class="field" id="regionField" hidden><label for="j-region">State or region <span class="join__opt">(optional)</span></label><input id="j-region" name="region" data-allow="name" maxlength="60" autocomplete="address-level1"></div>
             </div>
@@ -180,7 +185,6 @@
 
         <div class="form-status" id="joinStatus" role="status" aria-live="polite"></div>
         <div class="join__nav">
-          <button class="btn btn--ghost" type="button" id="joinBack" hidden>Back</button>
           <button class="btn btn--ink" type="submit" id="joinNext"><span id="joinNextLabel">Continue to your content</span> <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
         </div>
       </form>
@@ -268,6 +272,6 @@
 <script src="assets/js/content.js?v=44"></script>
 <script src="assets/js/site.js?v=45"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=25"></script>
+<script src="assets/js/join.js?v=26"></script>
 </body>
 </html>

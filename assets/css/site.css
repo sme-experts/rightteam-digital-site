@@ -1192,7 +1192,14 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 .join-step:not([hidden]) { animation: join-step-in .28s var(--ease); }
 @keyframes join-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .join-step__title:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 6px; }
-#joinBack { min-width: 96px; }
+/* Back: top left of every step, where iPhone users look for it */
+.join__steps-top { display: flex; align-items: center; gap: 12px; }
+.join__back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -10px; padding: 0 12px 0 6px;
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+.join__back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.join__back:hover { background: var(--tint); }
+.join__back:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.join__back[hidden] { display: none; }
 
 .join__card { display: grid; gap: 10px; }
 .join__card-ask { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; }
@@ -1253,7 +1260,7 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 .join__send { justify-self: start; min-height: 46px; padding: 0 20px; border-radius: var(--r-pill); border: 0; background: var(--ink); color: #fff; font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
 .join__send:disabled { opacity: .55; cursor: default; }
 .join__send[hidden] { display: none; }
-#codeField input { font-size: 1.35rem; letter-spacing: .35em; font-variant-numeric: tabular-nums; max-width: 240px; }
+#codeField input { font-size: 1.5rem; letter-spacing: .4em; font-variant-numeric: tabular-nums; width: 100%; min-height: 56px; }
 .join__resend { justify-self: start; min-height: 40px; font-size: 0.9rem; color: var(--muted); }
 .join__resend:disabled { text-decoration: none; cursor: default; }
 .join__verified { margin: 0; display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 8px 14px; border-radius: var(--r-pill); background: var(--lime); color: var(--ink); font-weight: 700; font-size: 0.92rem; }
@@ -1261,6 +1268,11 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 .join__already { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--tint); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
 .join__already a { font-weight: 700; }
 .join__captcha:empty { display: none; }
+/* Cloudflare's box when it asks for a tap: its own size (300 x 65), never squeezed */
+.join__captcha.is-asking { min-height: 65px; min-width: 300px; justify-self: start; }
+.join__captcha iframe { display: block; max-width: 100%; }
+.join__captcha-ask { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.join__captcha-ask[hidden] { display: none; }
 
 /* phones: one column, the form on a panel pulled up over the picture, Continue full width at the bottom */
 @media (max-width: 860px) {
@@ -1285,7 +1297,12 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
     background: linear-gradient(to bottom, rgba(247, 248, 245, 0), var(--sheet) 16px); }
   body[data-page="join"] .join__nav .btn--ink { flex: 1; justify-content: center; margin-left: 0; min-height: 56px; }
   /* a field or error that gets focus is never hidden behind Continue or the floating header */
-  html:has(body[data-page="join"]) { scroll-padding-bottom: 104px; scroll-padding-top: 90px; }
+  html:has(body[data-page="join"]) { scroll-padding-bottom: 104px; scroll-padding-top: 24px; }
+  /* the header scrolls away with the page instead of floating over the step title */
+  body[data-page="join"] .site-header { position: absolute; }
+  /* keyboard open (join.js adds kb-open): Continue sits at the end of the form instead of over the keyboard */
+  html.kb-open body[data-page="join"] .join__nav { position: static; background: none; padding-bottom: 8px; }
+  html.kb-open:has(body[data-page="join"]) { scroll-padding-bottom: 16px; }
 }
 /* a short screen (a small phone inside Instagram): a thinner picture and tighter steps, so the first box stays on screen */
 @media (max-width: 860px) and (max-height: 700px) {

@@ -9,6 +9,9 @@ favicon.ico are served. Everything else (supabase/seed with creators' contact de
     python -I tools/dev_server.py 5511 --offline
         adds a policy that lets pages talk only to this server, so a preview of /join or /admin
         sends nothing to Supabase (no events, no lookups, no sign-ups). For looking at layouts.
+    python -I tools/dev_server.py 5512 --offline --lan
+        also listens on the Wi-Fi network, so a phone on the same Wi-Fi can open it (keyboard tests).
+        Only with --offline: a page served this way never talks to Supabase.
 """
 import http.server, re, sys
 from pathlib import Path
@@ -17,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADERS = re.findall(r'^\s*Header always set ([\w-]+) "(.*?)"\s*(?:"expr=.*")?$', (ROOT / ".htaccess").read_text(encoding="utf-8"), re.M)
 SKIP = {"Strict-Transport-Security"}  # localhost is plain http
 OFFLINE = "--offline" in sys.argv[1:]
+LAN = "--lan" in sys.argv[1:] and OFFLINE   # the Wi-Fi network sees it only when nothing can reach Supabase
 # same rule as the allowlist in .htaccess; hidden files (.DS_Store ...) are refused too
 PUBLIC = re.compile(r"^/(?:|[A-Za-z0-9_-]+\.html|robots\.txt|sitemap\.xml|favicon\.ico|assets/(?:[^/.][^/]*/)*[^/.][^/]*)$")
 
@@ -82,6 +86,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     nums = [a for a in sys.argv[1:] if a.isdigit()]
     port = int(nums[0]) if nums else 5510
-    print(f"Serving {ROOT} on http://localhost:{port} (this computer only; clean URLs + .htaccess headers"
+    print(f"Serving {ROOT} on http://localhost:{port} ({'this Wi-Fi network too' if LAN else 'this computer only'}; clean URLs + .htaccess headers"
           + ("; offline: nothing reaches Supabase)" if OFFLINE else ")"))
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    http.server.ThreadingHTTPServer(("0.0.0.0" if LAN else "127.0.0.1", port), Handler).serve_forever()
