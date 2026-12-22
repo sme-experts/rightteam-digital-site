@@ -542,7 +542,7 @@
       ${pr.bio ? `<p class="ac-prev__bio">${esc(pr.bio)}</p>` : ""}
       <div class="ac-chips">${[...(pr.niches || []), ...(pr.langs || []).slice(0, 2)].map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>
     </article>
-    <p class="ac-fine ac-fine--left">Your card on Find a Creator. For now, brands see your niches, city and languages; your name, photo and numbers appear when brand sign-in opens.</p>`;
+    <p class="ac-fine ac-fine--left">Your card on Find a Creator. Anyone sees your photo, first name, niches, city and follower range. Signed-in brands and people hiring see your full profile. Never your number, birth date or rates.</p>`;
   }
 
   function renderHome(tab = TAB) {

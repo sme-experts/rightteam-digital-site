@@ -117,6 +117,7 @@
     </details>
     <a href="work">Our Work</a>
     <a href="creators">Find a Creator</a>
+    <a href="hire">Hire creators</a>
     <a href="join">Join as a Creator</a>
     <a href="about">About</a>
     <a href="account">${me ? "My creator profile" : "Creator sign in"}</a>
@@ -177,7 +178,7 @@
         <div><h3>Services</h3><ul>${SERVICES.map((s) => `<li><a href="services#${s.id}">${s.name}</a></li>`).join("")}</ul></div>
         <div><h3>Company</h3><ul>
           <li><a href="work">Our Work</a></li><li><a href="about">About</a></li>
-          <li><a href="creators">Find a Creator</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li><li><a href="account">Manage your profile</a></li>
+          <li><a href="creators">Find a Creator</a></li><li><a href="hire">Hire creators</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li><li><a href="account">Manage your profile</a></li>
         </ul></div>
         <div><h3>Small print</h3><ul>
           <li><a href="privacy">Privacy Policy</a></li><li><a href="terms">Terms</a></li>

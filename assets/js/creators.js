@@ -32,6 +32,7 @@ const startCreators = () => {
   }))];
   const ALL = (RT.creators || []).map((c, i) => ({
     ...c,
+    handle: c.handle || c.key,          // the preview has no handle: its card key stands in (never shown)
     langs: normalizeLanguages(c.langs),
     reach: Math.max(c.followers || 0, c.yt || 0),
     tint: ["#c9f0dc", "#e1d8ff", "#ffeab0", "#cfe7ff", "#ffd9c7", "#e6f7a8"][i % 6],
@@ -53,11 +54,11 @@ const startCreators = () => {
     ? `<img class="${cls}" src="${esc(SMALL.test(cls) && c.avatar ? c.avatar : c.photo)}" alt="" loading="lazy" decoding="async">`
     : `<span class="${cls} mono" style="--tint:${c.tint}" aria-hidden="true">${esc(c.initials)}</span>`;
 
-  /* LOCKED: brand logins aren't built yet. Cards show only what a brand filters by
-     (niche, city, languages); the photo is frosted and the name, handle and numbers
-     are never written into the page, only placeholder bars. Every profile action
-     answers "Coming soon". Set to false to bring back full cards, profiles and the shortlist. */
-  const LOCKED = true;
+  /* LOCKED: the visitor isn't a signed-in hirer (creators-live.js sets RT.hirer). Cards show the
+     preview the database gives anyone: photo, first name, niche, city and follower range. The handle,
+     bio, brands, reels and exact numbers aren't in the page at all; "Sign up to see full profile"
+     goes to /hire. A signed-in hirer gets full cards, profiles and the shortlist. */
+  const LOCKED = !RT.hirer;
   const LOCK = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg>`;
   // placeholder bar; its length follows the hidden text so cards don't all look identical
   const bar = (len, cls = "") => `<span class="redact ${cls}" style="--w:${Math.max(30, Math.min(94, len))}%" aria-hidden="true"></span>`;
@@ -162,18 +163,17 @@ const startCreators = () => {
       <div class="cr-card__media">
         ${face(c, "cr-card__img")}
         <span class="pill pill--glass cr-card__niche">${esc(c.niches[0])}</span>
-        <button class="cr-lock" type="button" data-lock><span class="cr-lock__label">${LOCK} Log in to view</span></button>
       </div>
       <div class="cr-card__body">
-        <p class="sr-only">${esc(c.niches[0])} creator in ${esc(c.city)}. Name, handle and audience numbers are shown to signed-in brands.</p>
-        ${bar(34 + c.name.length * 2.4, "redact--name")}
-        <p class="cr-card__handle">${bar(28 + c.handle.length * 2.2, "redact--handle")}<span class="cr-card__city">${esc(c.city)}</span></p>
-        <dl class="cr-stats" aria-hidden="true">
-          <div><dt>Instagram</dt><dd>${bar(70)}</dd></div>
-          <div><dt>YouTube</dt><dd>${bar(55)}</dd></div>
-          <div><dt>Avg. views</dt><dd>${bar(80)}</dd></div>
+        <h3 class="cr-card__name">${esc(c.name)}</h3>
+        <p class="cr-card__handle">${bar(28 + String(c.handle).length * 2.2, "redact--handle")}<span class="cr-card__city">${esc(c.city)}</span></p>
+        <dl class="cr-stats">
+          <div><dt>Instagram</dt><dd>${c.followers ? fmt(c.followers) + "+" : "—"}</dd></div>
+          <div><dt>YouTube</dt><dd>${c.yt ? fmt(c.yt) + "+" : "—"}</dd></div>
+          <div><dt>Avg. views</dt><dd>${bar(80)}<span class="sr-only">Shown after sign-up</span></dd></div>
         </dl>
         <p class="cr-card__langs">${c.langs.map(esc).join(" · ")}</p>
+        <a class="cr-lock" href="hire" aria-label="Sign up to see ${esc(c.name)}'s full profile"><span class="cr-lock__label">${LOCK} See full profile</span></a>
       </div>
     </article>`;
 
@@ -263,23 +263,11 @@ const startCreators = () => {
     const rm = e.target.closest("[data-remove]");
     if (rm) { if (rm.dataset.remove === "q") { state.q = ""; $("#dirQuery").value = ""; } else state[rm.dataset.remove].delete(rm.dataset.value); render(); return; }
     if (e.target.closest("[data-clear]")) { state.q = ""; $("#dirQuery").value = ""; KEYS.forEach((k) => state[k].clear()); shown = PAGE; render(); return; }
-    const lk = e.target.closest("[data-lock]"); if (lk) { comingSoon(lk); return; }
     if (LOCKED) return;
     const sb = e.target.closest("[data-short]"); if (sb) { toggleList(sb.dataset.short); return; }
     const op = e.target.closest("[data-open]"); if (op) { openDrawer(op.dataset.open); return; }
   });
 
-  // the only thing "Log in to view" does for now: say so, then return to normal
-  const live = document.createElement("p");
-  live.className = "sr-only"; live.setAttribute("aria-live", "polite"); document.body.appendChild(live);
-  function comingSoon(btn) {
-    const label = $(".cr-lock__label", btn);
-    if (btn.classList.contains("is-soon")) return;
-    const was = label.innerHTML;
-    btn.classList.add("is-soon"); label.textContent = "Coming soon";
-    live.textContent = ""; requestAnimationFrame(() => { live.textContent = "Brand login is coming soon."; });
-    setTimeout(() => { btn.classList.remove("is-soon"); label.innerHTML = was; }, 2600);
-  }
 
   /* modal helpers */
   let lastFocus = null;
@@ -373,8 +361,8 @@ const startCreators = () => {
     const c = HERO[i % HERO.length];
     if (LOCKED) {
       const inner = type === "card"
-        ? `<span class="fl-card" style="--tint:${c.tint}">${face(c, "fl-face")}${bar(60 + c.name.length, "redact--name")}${bar(48 + c.handle.length)}<em>${esc(c.niches[0])}</em></span>`
-        : `<span class="fl-chip">${face(c, "fl-face fl-face--sm")}<span class="fl-chip__txt">${bar(80, "redact--chip")}<small>${esc(c.niches[0])}</small></span></span>`;
+        ? `<span class="fl-card" style="--tint:${c.tint}">${face(c, "fl-face")}<b>${esc(c.name)}</b>${bar(48 + String(c.handle).length)}<em>${esc(c.niches[0])}</em></span>`
+        : `<span class="fl-chip">${face(c, "fl-face fl-face--sm")}<span class="fl-chip__txt"><b>${esc(c.name)}</b><small>${esc(c.niches[0])}</small></span></span>`;
       return `<div class="fl fl--d${d}" style="left:${x}%;top:${y}%" data-depth="${d}"><div class="fl__par"><div class="fl__in" aria-hidden="true">${inner}</div></div></div>`;
     }
     const inner = type === "card"

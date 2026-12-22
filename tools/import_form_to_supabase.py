@@ -17,11 +17,12 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script folder
-from creators_from_form import NICHE, ROLE, COLLAB, SETUP, CITY_FIX, col, num, handle_from, title, split, reels  # noqa: E402
+from creators_from_form import creator_key, NICHE, ROLE, COLLAB, SETUP, CITY_FIX, col, num, handle_from, title, split, reels  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "supabase" / "seed" / "google_form_import.sql"
-LIVE = set(re.findall(r'"handle": "([^"]+)"', (ROOT / "assets" / "js" / "creators-data.js").read_text(encoding="utf-8")))
+# the public file lists card keys, not handles (tools/creators_from_form.py preview())
+LIVE = set(re.findall(r'"key": "([0-9a-f]{12})"', (ROOT / "assets" / "js" / "creators-data.js").read_text(encoding="utf-8")))
 PHOTOS = ROOT / "assets" / "creators"
 VIEWS = {"Below 1K": "Below 1K", "1K–5K": "1K–5K", "5K–10K": "5K–10K", "10K–50K": "10K–50K",
          "50K–100K": "50K–100K", "100K+": "100K+", "Not Sure / New Creator": "New creator"}
@@ -113,7 +114,7 @@ def main(csv_path):
         worked = col(r, "Have you worked with brands").lower().startswith("yes")
         rates = {k: col(r, c)[:40] for k, c in RATE_COLS.items() if col(r, c).strip()}
         c = {
-            "handle": handle, "status": "live" if handle in LIVE else "in_review", "name": name, "city": city,
+            "handle": handle, "status": "live" if creator_key(handle) in LIVE else "in_review", "name": name, "city": city,
             "state": col(r, "State").strip() or None,
             "langs": [l.title() for l in split(col(r, "Preferred Content Language"))],
             "niches": [NICHE[n] for n in split(col(r, "Your Content Niche")) if n in NICHE],

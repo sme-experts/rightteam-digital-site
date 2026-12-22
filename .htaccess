@@ -36,6 +36,7 @@ ErrorDocument 404 /404.html
 
   # ---- old site addresses -> new pages (301). Add one line per old page, e.g.:
   # RewriteRule ^contact-us/?$ /start [L,R=301]
+  RewriteRule ^find/?$ /hire [L,R=301]
   # RewriteRule ^services/gst-registration/?$ /services [L,R=301]
 
   # ---- allowlist: anything not listed here is answered with 404

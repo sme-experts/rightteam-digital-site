@@ -266,11 +266,12 @@
     $("#tabs").innerHTML = TABS.map((t) => {
       const n = all.filter((c) => inTab(c, t.id) && matches(c)).length;
       return `<button type="button" class="rv-tab" data-tab="${t.id}" aria-pressed="${t.id === tab}">${esc(t.label)}<span class="rv-count">${n}</span></button>`;
-    }).join("") + `<button type="button" class="rv-btn rv-btn--ghost rv-refresh" id="refresh">Refresh</button><button type="button" class="rv-btn rv-btn--ghost" id="igAll">Check all on Instagram</button><button type="button" class="rv-btn rv-btn--ghost" id="health">Form health</button>`;
+    }).join("") + `<button type="button" class="rv-btn rv-btn--ghost rv-refresh" id="refresh">Refresh</button><button type="button" class="rv-btn rv-btn--ghost" id="igAll">Check all on Instagram</button><button type="button" class="rv-btn rv-btn--ghost" id="health">Form health</button><button type="button" class="rv-btn rv-btn--ghost" id="hirersBtn">Hirers</button>`;
   }
   $("#tabs").addEventListener("click", (e) => {
     if (e.target.closest("#igAll")) { checkAll(e.target.closest("#igAll")); return; }
     if (e.target.closest("#health")) { renderHealth(); return; }
+    if (e.target.closest("#hirersBtn")) { renderHirers(); return; }
     if (e.target.closest("#refresh")) { load(current && current.id).then(() => toast("Up to date")).catch((err) => toast(err.message, true)); return; }
     const b = e.target.closest("[data-tab]"); if (!b) return;
     tab = b.dataset.tab; writeHash();
@@ -466,6 +467,42 @@
       <section class="rv-box"><h2>Page errors</h2>${errorsHtml(h)}</section>`;
     renderDailyRegistrations($("#dailyRegistrations"));
   }
+
+  /* ---------------- hirers: people who signed up on /hire (20261223000000_hirer_accounts.sql) ---------------- */
+  async function renderHirers() {
+    current = null;
+    $$(".rv-row").forEach((r) => r.setAttribute("aria-current", "false"));
+    $("#detail").innerHTML = `<section class="rv-box"><h2>Hirers</h2><p class="rv-muted">Loading…</p></section>`;
+    let rows;
+    try { rows = (await rpc("admin_hirers")) || []; }
+    catch (err) {
+      if (err.message === "signed-out") return;
+      $("#detail").innerHTML = `<section class="rv-box"><h2>Hirers</h2><p>Not set up yet: run <code>supabase/migrations/20261223000000_hirer_accounts.sql</code> in the SQL Editor.</p></section>`;
+      return;
+    }
+    const brands = rows.filter((h) => h.kind === "brand").length;
+    const body = rows.map((h) => `<tr>
+        <td><b>${esc(h.kind === "brand" ? h.brand_name : h.name)}</b>${h.kind === "brand" ? `<br><small class="rv-muted">${esc(h.name)}</small>` : ""}${h.is_creator ? ` <small class="rv-muted">(also a creator)</small>` : ""}</td>
+        <td>${h.kind === "brand" ? "Brand" : "Individual"}</td><td>${esc(h.city)}</td>
+        <td>${(h.hiring_for || []).map(esc).join(", ")}</td>
+        <td>${esc(h.phone || h.email || "")}</td><td>${Number(h.credits) || 0}</td>
+        <td>${esc(day(h.created_at))}<br><small class="rv-muted">${h.last_seen_at ? "seen " + esc(day(h.last_seen_at)) : ""}</small></td>
+        <td>${h.status === "blocked" ? `<span class="rv-fail">Paused</span> ` : ""}<button type="button" class="rv-linkbtn" data-hstatus="${esc(h.user_id)}" data-to="${h.status === "blocked" ? "active" : "blocked"}">${h.status === "blocked" ? "Unpause" : "Pause"}</button></td>
+      </tr>`).join("");
+    $("#detail").innerHTML = `
+      <section class="rv-box"><h2>Hirers</h2>
+        <p class="rv-muted">${rows.length} signed up: ${brands} brand${brands === 1 ? "" : "s"}, ${rows.length - brands} individual${rows.length - brands === 1 ? "" : "s"}. A paused account can't see full profiles.</p>
+        ${rows.length ? `<div class="rv-scroll"><table class="rv-evals"><thead><tr><th>Who</th><th>Type</th><th>City</th><th>Hiring for</th><th>Contact</th><th>Credits</th><th>Joined</th><th></th></tr></thead><tbody>${body}</tbody></table></div>` : `<p>Nobody yet. Sign-up opens when <code>hirers_open</code> is switched on.</p>`}
+      </section>`;
+  }
+  $("#detail").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-hstatus]"); if (!b) return;
+    const pause = b.dataset.to === "blocked";
+    if (pause && !confirm("Pause this hirer? They won't see full profiles until you unpause them.")) return;
+    b.disabled = true;
+    try { await rpc("admin_set_hirer_status", { p_user: b.dataset.hstatus, p_status: b.dataset.to }); toast(pause ? "Paused" : "Unpaused"); renderHirers(); }
+    catch (err) { b.disabled = false; toast(err.message, true); }
+  });
 
   const share = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
   const tile = (label, value, note) =>

@@ -205,3 +205,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   .rv-filters { position: static; }
   #rows { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
 }
+
+/* hirers table (admin.js renderHirers) scrolls sideways on small screens */
+.rv-scroll { overflow-x: auto; }
+.rv-scroll .rv-evals td { vertical-align: top; }
