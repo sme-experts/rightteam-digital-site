@@ -129,8 +129,7 @@
     </details>
     <a href="work">Our Work</a>
     <a href="creators">Find a Creator</a>
-    ${hirer ? `<a href="hire">My profile</a>` : `<a href="hire">Hire creators</a>
-    <a href="join">Join as a Creator</a>`}
+    ${hirer ? `<a href="hire">My profile</a>` : `<a href="join">Join as a Creator</a>`}
     <a href="about">About</a>
     ${hirer ? `<a href="hire#signout">Sign out</a>` : `<a href="account">${me ? "My creator profile" : "Creator sign in"}</a>`}
     <a class="btn btn--ink" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
