@@ -1410,6 +1410,11 @@ body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none
 .nav__link--signin { color: var(--muted); font-size: 0.84rem; }
 @media (max-width: 1240px) { .nav__link--signin { display: none; } }
 .nav-me { position: relative; margin-left: auto; }
+/* wide screens: keep the links centred and the profile button beside "Start a Project" */
+@media (min-width: 901px) {
+  .site-header:has(.nav-me) .nav { margin: 0 auto; }
+  .site-header .nav-me { margin-left: 0; }
+}
 .site-header .nav-me + .menu-btn { margin-left: 8px; }
 .nav-me__btn { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--lime); padding: 0; overflow: hidden; cursor: pointer; background: var(--glow); display: grid; place-items: center; }
 .nav-me__btn img { width: 100%; height: 100%; object-fit: cover; }

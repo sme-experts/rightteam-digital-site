@@ -238,6 +238,15 @@
 .hr-credits b { font: 800 30px/1 var(--font-display); color: var(--brand); }
 .hr-credits span { font-weight: 700; }
 .hr-credits small { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.45; }
+/* the hirer's profile: what creators will see, plus the two confirmed contacts */
+.hr-profile { margin: 18px 0 4px; padding: 4px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+.hr-row { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.hr-row:first-child { border-top: 0; }
+.hr-row dt { color: var(--muted); font-size: 14px; }
+.hr-row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.hr-ok { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px 2px 6px; border-radius: 999px; background: var(--glow); color: var(--brand); font-size: 12px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+.hr-ok svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 380px) { .hr-row { grid-template-columns: 1fr; gap: 2px; } }
 /* Cloudflare's check, when it asks for a tap: above the keyboard area and visible */
 .hr-asking .ac-captcha { bottom: auto; top: 50%; transform: translate(-50%, -50%); padding: 12px; background: #fff; border-radius: 16px; box-shadow: var(--soft); }
 @media (prefers-reduced-motion: reduce) { .hr-door { transition: none; } }

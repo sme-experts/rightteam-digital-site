@@ -71,11 +71,13 @@ export async function handler(req: Request): Promise<Response> {
   const body = await req.text();
   if (!(await verify(env("SEND_SMS_HOOK_SECRET"), req.headers, body))) return reply(401, "Invalid signature");
 
-  let p: { user?: { phone?: string }; sms?: { otp?: string } };
+  let p: { user?: { phone?: string; new_phone?: string }; sms?: { otp?: string } };
   try { p = JSON.parse(body); } catch { return reply(400, "Invalid request"); }
   const otp = String(p.sms?.otp || "");
   if (!/^\d{4,10}$/.test(otp)) return reply(400, "Invalid request");
-  const mobile = indianMobile(p.user?.phone);
+  // adding a number to a login that signed in by email (rightteam.in/hire): Supabase sends the code
+  // for the NEW number, which the hook gets as user.new_phone while user.phone is still empty or old
+  const mobile = indianMobile(p.user?.new_phone || p.user?.phone);
   if (!mobile) return reply(400, "Codes on WhatsApp work for Indian numbers (+91) only.");
 
   const apiKey = env("INTERAKT_API_KEY").replace(/^Basic\s+/i, "");

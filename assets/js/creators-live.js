@@ -50,7 +50,7 @@
         body: JSON.stringify({ refresh_token: session.refresh }), signal,
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.access_token) { if (r.status === 400 || r.status === 401) localStorage.removeItem(SKEY); return ""; }
+      if (!r.ok || !d.access_token) { if (r.status === 400 || r.status === 401) { localStorage.removeItem(SKEY); localStorage.removeItem("rt-hirer"); } return ""; }
       session = { ...session, access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000 };
       try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
       return session.access;

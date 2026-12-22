@@ -3,9 +3,13 @@
    (supabase/migrations/20261223000000_hirer_accounts.sql):
      POST /auth/v1/otp, /auth/v1/verify       a 6-digit code on WhatsApp (Indian numbers) or by email
      POST /rest/v1/rpc/hire_options, my_hirer, save_my_hirer
+     PUT  /auth/v1/user + verify email_change / phone_change   adds the second contact to the same login
+   (supabase/migrations/20261224000000_hirer_both_verified.sql: a hirer needs BOTH a confirmed WhatsApp
+   number and a confirmed email before full profiles open.)
    The login is kept on this device in localStorage ("rt-hire-session"); /creators reads it to ask
-   for full profiles. Steps: who you are (Brand / Individual) → your number or email → the code → your
-   details → done. Each step is a history entry, so the phone's own Back button works too. */
+   for full profiles, and the header reads "rt-hirer" (first name only) to show the Profile button.
+   Steps: who you are (Brand / Individual) → WhatsApp number → its code → email → its code → details →
+   profile. Each step is a history entry, so the phone's own Back button works too. */
 (() => {
   const CFG = (window.RT && RT.site && RT.site.onboarding) || {};
   const API = (CFG.supabaseUrl || "").replace(/\/$/, "");
@@ -29,13 +33,20 @@
   const SKEY = "rt-hire-session", DKEY = "rt-hire-draft";
   let session = null;
   try { session = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) {}
-  const saveSession = (s) => { session = s; try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch (e) {} };
+  const saveSession = (s) => { session = s; try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : (localStorage.removeItem(SKEY), localStorage.removeItem("rt-hirer")); } catch (e) {} };
   const fromAuth = (d) => ({ access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000,
     phone: d.user && d.user.phone ? "+" + String(d.user.phone).replace(/^\+/, "") : "", email: (d.user && d.user.email) || "" });
   // what they typed, so a reload or the phone's Back button doesn't lose it (no contact details are kept)
   let draft = {};
   try { draft = JSON.parse(sessionStorage.getItem(DKEY) || "{}") || {}; } catch (e) {}
   const saveDraft = () => { try { sessionStorage.setItem(DKEY, JSON.stringify(draft)); } catch (e) {} };
+  // what the header shows on every page (first name or brand only): set once the hirer is fully signed up
+  const MKEY = "rt-hirer";
+  const mark = (me) => { try {
+    const h = me && me.verified && me.hirer && me.hirer.status === "active" ? me.hirer : null;
+    h ? localStorage.setItem(MKEY, JSON.stringify({ name: h.kind === "brand" && h.brand_name ? h.brand_name : h.name.split(" ")[0] }))
+      : localStorage.removeItem(MKEY);
+  } catch (e) {} };
 
   class ApiError extends Error { constructor(msg, hint, status) { super(msg); this.hint = hint || ""; this.status = status || 0; } }
   const authMsg = (d) => d.error_description || d.msg || d.message || "";
@@ -90,6 +101,14 @@
     }
     return session.access;
   }
+  // the signed-in login itself: add an email or a WhatsApp number to it (Supabase sends the code)
+  async function userCall(body) {
+    const r = await fetch(`${API}/auth/v1/user`, { method: "PUT", headers: { apikey: KEY, "Content-Type": "application/json", Authorization: `Bearer ${await token()}` }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { saveSession(null); throw new ApiError("signed-out", "signin", 401); }
+    if (!r.ok) throw new ApiError(authMsg(d) || `Request failed (${r.status})`, d.error_code || d.code || "", r.status);
+    return d;
+  }
   async function rpc(fn, body = {}) {
     const h = { apikey: KEY, "Content-Type": "application/json", Authorization: `Bearer ${session ? await token() : KEY}` };
     const r = await fetch(`${API}/rest/v1/rpc/${fn}`, { method: "POST", headers: h, body: JSON.stringify(body) });
@@ -109,7 +128,7 @@
   const busy = (btn, on, text) => { if (!btn) return; if (on) { btn.dataset.t = btn.textContent; btn.textContent = text || "Please wait…"; btn.disabled = true; } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false; } };
   const errBox = (form, msg) => { const e = $(".ac-err", form); if (e) { e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ block: "nearest" }); } };
   const backBtn = `<button class="ac-back" type="button" data-back>${I.back}<span>Back</span></button>`;
-  const stepLine = (n) => `<p class="ac-step">Step ${n} of 3</p>`;
+  const stepLine = (n) => `<p class="ac-step">Step ${n} of 4</p>`;
 
   let OPTS = { open: false, phone: false, email: true };
   let ME = null;          // my_hirer()
@@ -122,18 +141,28 @@
   // the code screen takes the place of the number screen in history, so after sign-up Back never lands on a code
   const swap = (name) => { history.replaceState({ hire: name }, "", location.pathname + location.search); render(name); };
   window.addEventListener("popstate", (e) => render((e.state && e.state.hire) || "start"));
+  // the header's "Sign out" (hire#signout) while already on this page
+  window.addEventListener("hashchange", () => { if (location.hash === "#signout" && session) signOut(); });
   view.addEventListener("click", (e) => {
     const sw = e.target.closest("[data-swap]"); if (sw) return swap(sw.dataset.swap);
     if (e.target.closest("[data-back]")) history.back();
   });
 
+  // where a signed-in person goes next: the contact they still have to confirm, then details, then the profile
+  const need = () => !ME ? "start" : !ME.phone_ok ? "add" : !ME.email_ok ? "add" : ME.hirer ? "done" : "details";
+
   function render(name) {
-    // once signed in, the code screens are behind them; Back from details goes to the choice, never to the code
-    if (session && (name === "contact" || name === "code")) name = ME && ME.hirer ? "done" : "details";
-    if (!session && (name === "details" || name === "done")) name = "start";
+    // once signed in, the sign-in code screens are behind them; Back never lands on a code
+    if (session && (name === "contact" || name === "code")) name = need();
+    if (!session && ["details", "done", "add", "addcode"].includes(name)) name = "start";
+    // nothing past the codes until both the number and the email are confirmed
+    if (session && (name === "details" || name === "done") && !(ME && ME.verified)) name = need();
+    if (session && (name === "add" || name === "addcode") && ME && ME.verified) name = need();
     if (name === "start") return renderStart();
     if (name === "contact") return renderContact();
     if (name === "code") return renderCode();
+    if (name === "add") return renderAdd();
+    if (name === "addcode") return renderAddCode();
     if (name === "details") return renderDetails();
     if (name === "done") return renderDone();
     renderStart();
@@ -157,16 +186,16 @@
         </div>
         <ul class="hr-gets">
           <li>${I.check}<span>Full profiles: handle, bio, past brand work and reels</span></li>
-          <li>${I.check}<span>5 free credits to contact creators (opening soon)</span></li>
+          <li>${I.check}<span>Sign up with your WhatsApp number and email, so creators know you're real</span></li>
           <li>${I.check}<span>Creators' numbers stay private until they choose to share</span></li>
         </ul>
         ${session ? `<button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button>`
-          : `<p class="ac-fine">Already signed up? Pick one and use the same number or email.</p>`}
+          : `<p class="ac-fine">Already signed up? Pick one and use the same WhatsApp number or email.</p>`}
         <p class="ac-fine">A creator? <a href="join">Join the network</a> instead.</p>
       </section>`);
     $$("[data-kind]", view).forEach((b) => b.addEventListener("click", () => {
       draft.kind = b.dataset.kind; saveDraft();
-      go(session ? "details" : "contact");
+      go(session ? (ME && ME.verified ? "details" : need()) : "contact");
     }));
     const out = $("[data-out]", view); out && out.addEventListener("click", signOut);
   }
@@ -198,25 +227,26 @@
   function renderContact() {
     const both = OPTS.phone && OPTS.email;
     if (!OPTS.phone && !OPTS.email) return show(`<section class="ac-auth hr">${backBtn}<h1 class="ac-h1">Codes are paused</h1><p class="ac-sub">Sign-in codes are switched off for a short while. Please try again later.</p></section>`);
-    const label = both ? "WhatsApp number or email" : OPTS.phone ? "WhatsApp number" : "Email";
+    const label = OPTS.phone ? "WhatsApp number" : "Email";
     show(`
       <section class="ac-auth hr">
         ${backBtn}${stepLine(1)}
         <h1 class="ac-h1">Where should we send your code?</h1>
-        <p class="ac-sub">${OPTS.phone ? "Indian numbers get a 6-digit code on WhatsApp from Right Team." : "We'll email you a 6-digit code."}${both ? " Outside India? Use your email." : ""}</p>
+        <p class="ac-sub">${OPTS.phone ? "We'll send a 6-digit code on WhatsApp from Right Team. Indian (+91) numbers only." : "We'll email you a 6-digit code."}</p>
         <form class="ac-form" id="askForm" novalidate>
           <label class="ac-label" for="cwho">${label}</label>
           <div class="ac-field"><input id="cwho" inputmode="${OPTS.phone ? "tel" : "email"}" autocomplete="${OPTS.phone ? "tel" : "email"}" enterkeyhint="send" placeholder="${OPTS.phone ? "98765 43210" : "you@brand.com"}" required></div>
           <p class="ac-err" role="alert" hidden></p>
           <button class="ac-btn ac-btn--ink" type="submit">Send code</button>
         </form>
+        ${both ? `<p class="ac-fine">Signed up before? You can type your email here instead.</p>` : ""}
         <p class="ac-fine">By continuing you agree to our <a href="terms">Terms</a> and <a href="privacy">Privacy Policy</a>.</p>
       </section>`);
     $("#askForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.currentTarget, btn = $("button", f), v = asIdentity($("#cwho").value);
-      if (!v || (v.phone && !OPTS.phone) || (v.email && !OPTS.email)) return errBox(f, !OPTS.email ? "Enter your WhatsApp number." : !OPTS.phone ? "Enter your email address." : "Enter your WhatsApp number or email.");
-      if (v.phone && !/^\+91[6-9]\d{9}$/.test(v.phone)) return errBox(f, OPTS.email ? "Codes on WhatsApp work for Indian (+91) numbers only. Use your email instead." : "Codes on WhatsApp work for Indian (+91) numbers only.");
+      if (!v || (v.phone && !OPTS.phone) || (v.email && !OPTS.email)) return errBox(f, OPTS.phone ? "Enter your 10-digit WhatsApp number." : "Enter your email address.");
+      if (v.phone && !/^\+91[6-9]\d{9}$/.test(v.phone)) return errBox(f, "Codes on WhatsApp work for Indian (+91) numbers only.");
       busy(btn, true, "Sending…"); errBox(f, "");
       try {
         await authCall("POST", "otp", v.phone ? { phone: v.phone, create_user: true } : { email: v.email, create_user: true });
@@ -292,9 +322,9 @@
   // replaceState: Back from the next screen skips the code screen.
   async function afterSignIn() {
     OPTS = await rpc("hire_options").catch(() => OPTS);
-    ME = await rpc("my_hirer");
+    ME = await rpc("my_hirer"); mark(ME);
     if (!ME.open) { history.replaceState({ hire: "start" }, "", location.pathname); return renderClosedSignedIn(); }
-    const next = ME.hirer ? "done" : "details";
+    const next = need();
     history.replaceState({ hire: next }, "", location.pathname + location.search);
     render(next);
   }
@@ -303,6 +333,99 @@
       <a class="ac-btn ac-btn--ink" href="start?service=social-creators">Get a shortlist from us</a>
       <button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button></section>`);
     $("[data-out]", view).addEventListener("click", signOut);
+  }
+
+  // 3. the second contact on the same login: an email after WhatsApp (or a WhatsApp number after an email sign-in)
+  let pendingAdd = null;   // { email } or { phone } the new code went to (memory only)
+  const addWhat = () => (ME && !ME.phone_ok ? "phone" : "email");
+  function renderAdd() {
+    const w = addWhat(), phone = w === "phone";
+    show(`
+      <section class="ac-auth hr">
+        ${backBtn}${stepLine(3)}
+        <h1 class="ac-h1">${phone ? "Add your WhatsApp number" : "Add your email"}</h1>
+        <p class="ac-sub">${phone ? `You signed in with <b>${esc(ME.email || session.email)}</b>. Hirers confirm a WhatsApp number too. Indian (+91) numbers only.`
+          : `Your WhatsApp number <b>${esc(ME.phone || session.phone)}</b> is confirmed. Now confirm an email, where we'll send updates about your requests.`}</p>
+        <form class="ac-form" id="addForm" novalidate>
+          <label class="ac-label" for="aval">${phone ? "WhatsApp number" : "Email"}</label>
+          <div class="ac-field"><input id="aval" inputmode="${phone ? "tel" : "email"}" autocomplete="${phone ? "tel" : "email"}" enterkeyhint="send" placeholder="${phone ? "98765 43210" : "you@brand.com"}" value="${esc(pendingAdd && pendingAdd[w] ? pendingAdd[w] : "")}" required></div>
+          <p class="ac-err" role="alert" hidden></p>
+          <button class="ac-btn ac-btn--ink" type="submit">Send code</button>
+        </form>
+        <button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button>
+      </section>`);
+    $("[data-out]", view).addEventListener("click", signOut);
+    $("#addForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget, btn = $("button", f), v = asIdentity($("#aval").value);
+      if (!v || !v[w]) return errBox(f, phone ? "Enter your 10-digit WhatsApp number." : "Enter a valid email address.");
+      if (phone && !/^\+91[6-9]\d{9}$/.test(v.phone)) return errBox(f, "Codes on WhatsApp work for Indian (+91) numbers only.");
+      busy(btn, true, "Sending…"); errBox(f, "");
+      try {
+        await userCall(phone ? { phone: v.phone } : { email: v.email });
+        pendingAdd = v; lastSent = Date.now();
+        swap("addcode");
+      } catch (err) {
+        busy(btn, false);
+        if (err.hint === "signin") { toast("Please sign in again.", true); return go("start"); }
+        errBox(f, addErr(err, phone));
+      }
+    });
+  }
+  const addErr = (err, phone) => /exists|already/i.test(err.hint + " " + err.message)
+    ? (phone ? "This number is already on another Right Team account. Sign in with it instead, or use a different number." : "This email is already on another Right Team account. Use a different email.")
+    : err.status === 429 ? "Too many codes asked for. Please wait a minute and try again."
+    : "Couldn't send the code. Check it and try again.";
+
+  function renderAddCode() {
+    const w = addWhat();
+    if (!pendingAdd || !pendingAdd[w]) return render("add");
+    const v = pendingAdd, phone = w === "phone";
+    show(`
+      <section class="ac-auth hr">
+        <button class="ac-back" type="button" data-swap="add">${I.back}<span>Back</span></button>${stepLine(3)}
+        <h1 class="ac-h1">Enter the code</h1>
+        <p class="ac-sub">We sent a 6-digit code ${phone ? `on WhatsApp to <b>${esc(v.phone)}</b>. Look for the message from Right Team` : `to <b>${esc(v.email)}</b>. Check spam too`}. It works for 10 minutes.</p>
+        <form class="ac-form" id="addCodeForm" novalidate>
+          <label class="ac-label" for="acode">6-digit code</label>
+          <div class="ac-field ac-field--code"><input id="acode" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="6" pattern="[0-9]{6}" required></div>
+          <p class="ac-err" role="alert" hidden></p>
+          <button class="ac-btn ac-btn--ink" type="submit">Continue</button>
+          <button class="ac-btn ac-btn--plain" type="button" data-again>Send a new code</button>
+        </form>
+      </section>`);
+    const codeIn = $("#acode");
+    codeIn.focus({ preventScroll: true });
+    codeIn.addEventListener("input", () => { codeIn.value = codeIn.value.replace(/\D/g, "").slice(0, 6); if (codeIn.value.length === 6) $("#addCodeForm").requestSubmit(); });
+    const again = $("[data-again]", view);
+    cooldown(again);
+    again.addEventListener("click", async () => {
+      busy(again, true, "Sending…");
+      try { await userCall(phone ? { phone: v.phone } : { email: v.email }); lastSent = Date.now(); toast("New code sent."); }
+      catch (err) { toast(addErr(err, phone), true); }
+      busy(again, false); cooldown(again);
+    });
+    let checking = false;
+    $("#addCodeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (checking) return;
+      const f = e.currentTarget, btn = $("button[type=submit]", f), code = codeIn.value.replace(/\D/g, "");
+      if (code.length !== 6) return errBox(f, "Enter the 6 digits from the message.");
+      checking = true; busy(btn, true, "Checking…"); errBox(f, "");
+      try {
+        await token();
+        const d = await authCall("POST", "verify", phone ? { type: "phone_change", phone: v.phone, token: code } : { type: "email_change", email: v.email, token: code });
+        if (d && d.access_token) { const n = fromAuth(d); saveSession({ ...n, phone: n.phone || session.phone, email: n.email || session.email }); }
+        else saveSession({ ...session, [w]: v[w] });
+        pendingAdd = null;
+        await afterSignIn();
+        if (ME && ME.verified) toast(phone ? "WhatsApp number confirmed." : "Email confirmed.");
+      } catch (err) {
+        checking = false; busy(btn, false);
+        if (err.hint === "signin") { toast("Please sign in again.", true); return go("start"); }
+        errBox(f, err.status === 429 ? "Too many tries. Please wait a few minutes." : "That code didn't work or has expired. Check it, or send a new one.");
+      }
+    });
   }
 
   // 4. details
@@ -314,7 +437,7 @@
     const brand = kind === "brand";
     show(`
       <section class="ac-auth hr">
-        ${backBtn}${ME && ME.hirer ? `<p class="ac-step">Your details</p>` : stepLine(3)}
+        ${backBtn}${ME && ME.hirer ? `<p class="ac-step">Your details</p>` : stepLine(4)}
         <h1 class="ac-h1">${ME && ME.hirer ? "Edit your details" : "About you"}</h1>
         <p class="ac-sub">Creators see this when you contact them, so they know who's asking.</p>
         <form class="ac-form" id="detForm" novalidate>
@@ -366,37 +489,48 @@
       busy(btn, true, "Saving…"); errBox(f, "");
       try {
         const first = !(ME && ME.hirer);
-        ME = await rpc("save_my_hirer", { p: body });
+        ME = await rpc("save_my_hirer", { p: body }); mark(ME);
         draft = {}; saveDraft();
-        if (first) { history.replaceState({ hire: "done" }, "", location.pathname + location.search); renderDone(true); }
+        // the header is drawn once per page: reload so it shows the Profile button, then say welcome
+        if (first) { try { sessionStorage.setItem("rt-hire-welcome", "1"); } catch (e2) {} history.replaceState({ hire: "done" }, "", location.pathname); return location.reload(); }
         else { toast("Details saved."); history.back(); }
       } catch (err) {
         busy(btn, false);
         if (err.hint === "signin") { toast("Please sign in again.", true); return go("start"); }
+        if (err.hint === "verify") { ME = await rpc("my_hirer").catch(() => ME); return go(need()); }
         errBox(f, err.message || "Couldn't save. Check your connection and try again.");
       }
     });
   }
 
-  // 5. done
+  // 5. the hirer's profile (also where the header's Profile button lands)
+  const fmtSince = (iso) => { try { return new Date(iso).toLocaleDateString("en-IN", { month: "long", year: "numeric" }); } catch (e) { return ""; } };
   function renderDone(fresh = false) {
     if (!ME || !ME.hirer) return render("details");
     const h = ME.hirer;
     if (h.status === "blocked") return show(`<section class="ac-auth hr"><h1 class="ac-h1">Account paused</h1><p class="ac-sub">This account can't see full profiles right now. Write to us if you think it's a mistake.</p><button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button></section>`), $("[data-out]", view).addEventListener("click", signOut);
-    const who = h.kind === "brand" && h.brand_name ? h.brand_name : h.name.split(" ")[0];
+    const brand = h.kind === "brand";
+    const who = brand && h.brand_name ? h.brand_name : h.name.split(" ")[0];
+    const ok = `<span class="hr-ok">${I.check}Confirmed</span>`;
+    const row = (k, v) => `<div class="hr-row"><dt>${k}</dt><dd>${v}</dd></div>`;
     show(`
       <section class="ac-auth hr">
-        <p class="hr-badge">${I.check}<span>${fresh ? "You're signed up" : "Signed in"}</span></p>
-        <h1 class="ac-h1">${fresh ? `Welcome, ${esc(who)}` : `Hi, ${esc(who)}`}</h1>
-        <p class="ac-sub">Full creator profiles are open to you now: handles, bios, past brand work and reels.</p>
+        ${fresh ? `<p class="hr-badge">${I.check}<span>You're signed up</span></p>` : ""}
+        <h1 class="ac-h1">${fresh ? `Welcome, ${esc(who)}` : esc(brand && h.brand_name ? h.brand_name : h.name)}</h1>
+        <p class="ac-sub">${fresh ? "Full creator profiles are open to you now: handles, bios, past brand work and reels." : `Your hiring profile${h.since ? ` · since ${esc(fmtSince(h.since))}` : ""}`}</p>
         <a class="ac-btn ac-btn--ink" href="creators#directory">See full profiles</a>
-        <div class="hr-credits">
-          <p><b>${Number(ME.credits) || 0}</b><span>free credit${Number(ME.credits) === 1 ? "" : "s"}</span></p>
-          <small>Coming soon: spend a credit to send a creator your request. If they don't reply within 5 days, you get it back.</small>
-        </div>
+        <dl class="hr-profile">
+          ${row("Hiring as", brand ? "A brand or business" : "An individual")}
+          ${row("Name", esc(h.name))}
+          ${brand ? row("Brand", esc(h.brand_name)) : ""}
+          ${row("City", esc(h.city))}
+          ${row("Hiring for", esc((h.hiring_for || []).join(", ")))}
+          ${row("WhatsApp", `${esc(ME.phone)} ${ok}`)}
+          ${row("Email", `${esc(ME.email)} ${ok}`)}
+        </dl>
         <button class="ac-btn ac-btn--line" type="button" data-edit>Edit your details</button>
         <button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button>
-        <p class="ac-fine">Signed in as ${esc(session.phone || session.email || "")}</p>
+        <p class="ac-fine">Creators see your name, brand, city and what you're hiring for. Never your number or email.</p>
       </section>`);
     $("[data-edit]", view).addEventListener("click", () => { draft = { kind: h.kind }; saveDraft(); go("details"); });
     $("[data-out]", view).addEventListener("click", signOut);
@@ -404,20 +538,26 @@
 
   async function signOut() {
     const s = session; saveSession(null); ME = null; draft = {}; saveDraft();
-    if (s) fetch(`${API}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${s.access}` } }).catch(() => {});
-    history.replaceState({ hire: "start" }, "", location.pathname);
-    renderStart(); toast("Signed out.");
+    if (s) fetch(`${API}/auth/v1/logout`, { method: "POST", keepalive: true, headers: { apikey: KEY, Authorization: `Bearer ${s.access}` } }).catch(() => {});
+    // reload so the header shows the creator links again
+    try { sessionStorage.setItem("rt-hire-out", "1"); } catch (e) {}
+    location.replace(location.pathname);
   }
 
   /* ---------------- boot ---------------- */
   (async () => {
     try {
       OPTS = await rpc("hire_options").catch(() => OPTS);
+      if (session && location.hash === "#signout") return signOut();
       if (session) {
-        try { ME = await rpc("my_hirer"); } catch (err) { if (err.hint !== "signin") throw err; }
+        try { ME = await rpc("my_hirer"); mark(ME); } catch (err) { if (err.hint !== "signin") throw err; }
         if (ME && ME.signed_in && !ME.open) { history.replaceState({ hire: "start" }, "", location.pathname); return renderClosedSignedIn(); }
       }
-      const start = session && ME && ME.hirer ? "done" : session && ME ? (draft.kind ? "details" : "start") : "start";
+      if (!session) mark(null);
+      let note = ""; try { note = sessionStorage.getItem("rt-hire-out") ? "out" : sessionStorage.getItem("rt-hire-welcome") ? "welcome" : ""; sessionStorage.removeItem("rt-hire-out"); sessionStorage.removeItem("rt-hire-welcome"); } catch (e) {}
+      if (note === "out") setTimeout(() => toast("Signed out."), 50);
+      if (note === "welcome" && ME && ME.hirer && ME.verified) { history.replaceState({ hire: "done" }, "", location.pathname); return renderDone(true); }
+      const start = session && ME ? (ME.verified && !ME.hirer && !draft.kind ? "start" : need()) : "start";
       history.replaceState({ hire: start }, "", location.pathname + location.search);
       render(start);
     } catch (err) {

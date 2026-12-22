@@ -40,12 +40,39 @@ handle from a photo address. Renaming the photos is a separate step.
 Codes use the same switches as creator sign-in: `accounts_signin_phone` (WhatsApp, Indian numbers)
 and `accounts_signin_email`.
 
+## WhatsApp number AND email (both confirmed)
+
+A hirer confirms both before full profiles open: WhatsApp number → its code → email → its code →
+details. Later they can sign in with either one. The rule lives in the database
+(`supabase/migrations/20261224000000_hirer_both_verified.sql`: `save_my_hirer` refuses with hint
+`verify`, and `_hirer_ok()` refuses full profiles, until the login has a confirmed phone and email).
+Hirers therefore need an Indian (+91) WhatsApp number.
+
+The second contact is added to the same login with `PUT /auth/v1/user` and confirmed with
+`/auth/v1/verify` type `email_change` (or `phone_change` for someone who signed in by email first).
+An email already on another account (for example a creator's) is refused: Supabase allows one
+account per email.
+
+Setup, once:
+1. Run `20261224000000_hirer_both_verified.sql` in the SQL Editor (after the file above). Both result
+   columns should say `true`.
+2. Supabase → Authentication → Emails → **Change email address**: paste
+   `supabase/email/add-email-code.html` into Source (subject "Your Right Team email code"). The
+   default template only has a link; the page needs the 6-digit code (`{{ .Token }}`). The creator
+   templates (Confirm signup, Magic Link, Reauthentication) don't cover this email.
+3. Only for people who signed in by email first and then add a number: redeploy the `send-sms`
+   function (it now sends to `user.new_phone` when Supabase is confirming a new number).
+
+The header reads `rt-hirer` from localStorage (first name or brand only, written by hire.js once the
+hirer is fully signed up, removed on sign-out): it hides "Join as a Creator" and "Creator sign in"
+and shows a Profile button (My profile, See full profiles, Sign out). /hire is the profile page.
+
 ## Credits
 
 `credit_ledger` gets one line per change and lines are never edited (a trigger refuses). Each new
 hirer gets 5 free credits once per verified phone number or email (`welcome_grants` keeps a hash,
-not the number), so deleting an account and signing up again gives none. Nothing spends credits yet:
-that is phase 2 (requests and chat).
+not the number), so deleting an account and signing up again gives none. Nothing spends credits yet,
+and the pages don't show credits for now: that is phase 2 (requests and chat).
 
 ## Reviewers
 

@@ -71,6 +71,11 @@
   // a creator who signed in on /account: first name + picture only (account.js writes it, sign-out clears it)
   let me = null;
   try { const m = JSON.parse(localStorage.getItem("rt-creator") || "null"); if (m && typeof m === "object") me = m; } catch (e) {}
+  // someone signed up on /hire (hire.js writes it, sign-out clears it): the header shows their Profile
+  // button instead of the creator links. If the same phone is both, the hirer view wins.
+  let hirer = null;
+  try { const h = JSON.parse(localStorage.getItem("rt-hirer") || "null"); if (h && typeof h === "object" && h.name) hirer = h; } catch (e) {}
+  if (hirer) me = null;
   const meImg = me && /^https:\/\/[a-z0-9-]+\.supabase\.co\//i.test(me.avatar || "") ? me.avatar : "";
   const meInit = me ? esc(String(me.name || "").trim().slice(0, 1).toUpperCase() || "R") : "";
   const meBtn = me ? `
@@ -79,6 +84,13 @@
       <div class="nav-me__menu" id="meMenu" hidden>
         <p class="nav-me__who">${esc(me.name || "Your profile")}</p>
         <a href="account">My profile</a><a href="account#settings">Settings</a><a href="account#signout">Sign out</a>
+      </div>
+    </div>` : hirer ? `
+    <div class="nav-me">
+      <button class="nav-me__btn" id="meBtn" aria-expanded="false" aria-controls="meMenu" aria-label="Your profile"><span>${esc(String(hirer.name).trim().slice(0, 1).toUpperCase() || "R")}</span></button>
+      <div class="nav-me__menu" id="meMenu" hidden>
+        <p class="nav-me__who">${esc(hirer.name)}</p>
+        <a href="hire">My profile</a><a href="creators#directory">See full profiles</a><a href="hire#signout">Sign out</a>
       </div>
     </div>` : "";
   const cur = (p) => (page === p ? ' aria-current="page"' : "");
@@ -101,8 +113,8 @@
       <a class="nav__link" href="work"${cur("work")}>Our Work</a>
       <a class="nav__link" href="creators"${cur("creators")}>Find a Creator</a>
       <a class="nav__link" href="about"${cur("about")}>About</a>
-      <a class="nav__link nav__link--join" href="join"${cur("join")}>Join as a Creator</a>
-      ${me ? "" : `<a class="nav__link nav__link--signin" href="account"${cur("account")}>Creator sign in</a>`}
+      ${hirer ? "" : `<a class="nav__link nav__link--join" href="join"${cur("join")}>Join as a Creator</a>`}
+      ${me || hirer ? "" : `<a class="nav__link nav__link--signin" href="account"${cur("account")}>Creator sign in</a>`}
     </nav>
     <a class="btn btn--ink btn--small header-cta" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
     ${meBtn}
@@ -117,10 +129,10 @@
     </details>
     <a href="work">Our Work</a>
     <a href="creators">Find a Creator</a>
-    <a href="hire">Hire creators</a>
-    <a href="join">Join as a Creator</a>
+    ${hirer ? `<a href="hire">My profile</a>` : `<a href="hire">Hire creators</a>
+    <a href="join">Join as a Creator</a>`}
     <a href="about">About</a>
-    <a href="account">${me ? "My creator profile" : "Creator sign in"}</a>
+    ${hirer ? `<a href="hire#signout">Sign out</a>` : `<a href="account">${me ? "My creator profile" : "Creator sign in"}</a>`}
     <a class="btn btn--ink" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
   </div>`;
   document.body.insertAdjacentHTML("afterbegin", header);
