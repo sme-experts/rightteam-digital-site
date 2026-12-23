@@ -1,4 +1,7 @@
-/* account.html: creators sign in and manage their own profile (docs/CREATOR_ACCOUNTS_PRD.md).
+/* Creators sign in and manage their own profile (docs/CREATOR_ACCOUNTS_PRD.md). Runs on /join, the one
+   creator page: join.js shows the join form unless this device is signed in or the address ends in
+   #signin / #profile / #settings / #card / #signout (RT_JOIN_MODE "account"); then this file draws into #acMain.
+   (/account forwards to /join#signin.)
    Talks to Supabase with the creator's own login; every rule lives in the database
    (supabase/migrations/20261219000000_creator_accounts.sql, 20261220000000_account_passwords.sql):
      POST /auth/v1/otp, /auth/v1/verify          first sign-in and "forgot password": a code
@@ -25,7 +28,8 @@
 
   /* ---------------- lists (same as the join form and the database's _join_lists) ---------------- */
   const L = {
-    niches: ["Fashion & Beauty", "Lifestyle", "Food", "Travel", "Health & Fitness", "Tech", "Business", "Finance & Education", "Parenting", "Comedy", "Gaming", "City & Local"],
+    niches: ["Fashion & Beauty", "Lifestyle", "Food", "Travel", "Health & Fitness", "Tech", "Business", "Finance & Education", "Parenting", "Comedy", "Gaming", "City & Local",
+      "Pets & Animals", "Music & Dance", "Art & DIY", "Sports", "Cars & Bikes", "Home & Decor", "Photography", "Movies & Entertainment", "Spiritual & Devotional"],
     platforms: ["YouTube", "Facebook", "Snapchat", "X", "LinkedIn", "Podcasts"],
     roles: ["Influencer / content creator", "YouTube videos", "UGC", "Shoots & edits", "Podcasts", "AI content", "Blogging"],
     collabs: ["Paid collabs", "Long-term partnerships", "Influencer campaigns", "Events", "UGC without posting", "Podcasts", "Barter", "Affiliate"],
@@ -49,6 +53,26 @@
     back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
   };
 
+  // on /join: wait in the background while the join form is showing
+  const EMBED = !!document.getElementById("joinForm");
+  if (EMBED && window.RT_JOIN_MODE !== "account") {
+    // just signed out: say so over the join form
+    try {
+      if (sessionStorage.getItem("rt-acct-out")) {
+        sessionStorage.removeItem("rt-acct-out");
+        const t = document.getElementById("toast");
+        if (t) { t.textContent = "Signed out."; t.hidden = false; setTimeout(() => { t.hidden = true; }, 3200); }
+      }
+    } catch (e) {}
+    return;
+  }
+  if (EMBED) {
+    document.body.dataset.page = "account"; document.body.classList.add("ac-body");
+    const m = document.getElementById("acMain"); if (m) m.hidden = false;
+  }
+  // a fresh page (with the header redrawn) instead of swapping screens, once the sign-in state changes on /join
+  // (a change of #hash alone doesn't reload a page, so set the address first, then reload)
+  const freshPage = (hash = "") => { history.replaceState(null, "", location.pathname + hash); location.reload(); };
   if (!API || !KEY) { loading.innerHTML = "<span>Profile management isn't set up on this site yet.</span>"; return; }
 
   /* ---------------- session (kept on this device until they sign out) ---------------- */
@@ -221,7 +245,7 @@
     TAB = "profile";
     show(`
       <section class="ac-auth">
-        <h1 class="ac-h1">Manage your profile</h1>
+        <h1 class="ac-h1">${EMBED ? "Sign in" : "Manage your profile"}</h1>
         <p class="ac-sub">For creators in the Right Team network. Use the WhatsApp number${OPTS.email ? " or email" : ""} you joined with.</p>
         <form class="ac-form" id="pwForm" novalidate>
           <label class="ac-label" for="who">WhatsApp number${OPTS.email ? " or email" : ""}</label>
@@ -395,6 +419,11 @@
         if (c.result !== "linked") return renderUnlinked(c.result);
       }
       await loadProfile();
+      if (EMBED && ME && ME.linked && !document.getElementById("meBtn")) {
+        let again = false; try { again = !!sessionStorage.getItem("rt-acct-redrawn"); sessionStorage.setItem("rt-acct-redrawn", "1"); } catch (e) { again = true; }
+        if (!again) return freshPage(location.hash === "#signin" || !location.hash ? "#profile" : location.hash);
+      }
+      try { sessionStorage.removeItem("rt-acct-redrawn"); } catch (e) {}
       const h = location.hash.replace("#", "");
       if (h === "signout") { history.replaceState(null, "", location.pathname); return signOut(); }
       renderHome(["card", "settings"].includes(h) ? h : "profile");
@@ -419,6 +448,15 @@
 
   // signed in, but no registration matched this number or email
   function renderUnlinked(result) {
+    if (EMBED && result === "none") {
+      show(`<section class="ac-auth"><h1 class="ac-h1">Finish joining</h1>
+        <p class="ac-sub">You're signed in, but your creator profile isn't complete yet. Finish the 3 short steps to join the network.</p>
+        <button class="ac-btn ac-btn--ink" type="button" data-finish>Finish joining</button>
+        <button class="ac-btn ac-btn--plain" type="button" data-out>Sign out</button></section>`);
+      $("[data-out]").addEventListener("click", signOut);
+      $("[data-finish]").addEventListener("click", () => { saveSession(null); mark(null); freshPage(); });
+      return;
+    }
     const txt = {
       none: ["We couldn't find your profile", "No registration uses this number or email. Joined with a different number? Prove the Instagram account is yours and we'll connect it."],
       multiple: ["We found more than one profile", "More than one registration uses this number. Our team has been told and will message you. You can also prove which Instagram account is yours now."],
@@ -649,7 +687,9 @@
   }
   async function signOut() {
     try { if (session) await authCall("POST", "logout", null, session.access); } catch (e) {}
-    saveSession(null); mark(null); ME = null; toast("Signed out."); renderSignin();
+    saveSession(null); mark(null); ME = null;
+    if (EMBED) { try { sessionStorage.setItem("rt-acct-out", "1"); } catch (e) {} return freshPage(); }
+    toast("Signed out."); renderSignin();
   }
 
   function changePassword() {
@@ -844,5 +884,18 @@
     return path;
   }
 
+  // the header's menu on /join itself (join#profile, #settings, #signout) only changes the address
+  if (EMBED) window.addEventListener("hashchange", () => {
+    const h = location.hash.replace("#", "");
+    if (!session || !ME) return;
+    if (h === "signout") return signOut();
+    if (["profile", "card", "settings"].includes(h)) renderHome(h);
+  });
+  // notes left by the page before a reload: a finished join, a sign-out
+  try {
+    if (sessionStorage.getItem("rt-acct-welcome")) setTimeout(() => toast("You're in. Welcome to the Right Team network."), 400);
+    if (sessionStorage.getItem("rt-acct-out")) setTimeout(() => toast("Signed out."), 400);
+    sessionStorage.removeItem("rt-acct-welcome"); sessionStorage.removeItem("rt-acct-out");
+  } catch (e) {}
   route();
 })();

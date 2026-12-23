@@ -22,6 +22,17 @@
 (() => {
   const form = document.getElementById("joinForm");
   if (!form) return;
+  /* One page for creators: someone signed in on this device, or who asked to sign in (join#signin), gets
+     account.js's sign-in and profile screens (#acMain) instead of this form. */
+  const ACCT_HASH = /^#(signin|profile|settings|card|signout)$/;
+  const hasLogin = () => { try { const s = JSON.parse(localStorage.getItem("rt-acct-session") || "null"); return !!(s && s.refresh); } catch { return false; } };
+  window.addEventListener("hashchange", () => { if (ACCT_HASH.test(location.hash) && window.RT_JOIN_MODE !== "account") location.reload(); });
+  if (hasLogin() || ACCT_HASH.test(location.hash)) {
+    window.RT_JOIN_MODE = "account";
+    const m = document.getElementById("main"); if (m) m.hidden = true;
+    return;
+  }
+  window.RT_JOIN_MODE = "join";
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const CFG = (window.RT && RT.site && RT.site.onboarding) || {};
@@ -92,7 +103,8 @@
       "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
       "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
       "Ladakh", "Lakshadweep", "Puducherry"],
-    niches: ["Fashion & Beauty", "Lifestyle", "Food", "Travel", "Health & Fitness", "Tech", "Business", "Finance & Education", "Parenting", "Comedy", "Gaming", "City & Local"],
+    niches: ["Fashion & Beauty", "Lifestyle", "Food", "Travel", "Health & Fitness", "Tech", "Business", "Finance & Education", "Parenting", "Comedy", "Gaming", "City & Local",
+      "Pets & Animals", "Music & Dance", "Art & DIY", "Sports", "Cars & Bikes", "Home & Decor", "Photography", "Movies & Entertainment", "Spiritual & Devotional"],
     bands: [["not_yet", "Haven't charged yet"], ["under_2k", "Under ₹2K"], ["2k_5k", "₹2K–5K"], ["5k_10k", "₹5K–10K"], ["10k_25k", "₹10K–25K"], ["25k_50k", "₹25K–50K"], ["50k_plus", "₹50K+"]],
     langs_top: ["Hindi", "English", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Kannada", "Malayalam", "Odia", "Punjabi", "Urdu", "Assamese", "Bhojpuri"],
     langs_more: ["Maithili", "Konkani", "Kashmiri", "Sindhi", "Nepali", "Manipuri", "Dogri", "Bodo", "Santali", "Sanskrit", "Rajasthani", "Haryanvi", "Tulu", "Chhattisgarhi",
@@ -511,7 +523,7 @@
      Other countries: by email, and that email becomes theirs. The sign-in stays in this page's memory and goes
      with join_creator, which only accepts a matching one (20261222000000_join_code.sql). ---------- */
   const TS_KEY = CFG.turnstileSiteKey || "", ACCT_SESSION = "rt-acct-session", WAIT_MS = 60000;
-  const vf = { on: false, sending: false, auth: null, forKey: "", sentKey: "", lastSent: 0, joined: null };
+  const vf = { on: false, sending: false, auth: null, forKey: "", sentKey: "", lastSent: 0, joined: null, pwFor: "" };
   const vbox = $("#verifyBox"), sendBtn = $("#sendCode"), codeField = $("#codeField"), codeIn = $("#j-code"), resendBtn = $("#resendCode"),
     vEmailField = $("#vEmailField"), vEmail = $("#j-vemail"), codeOk = $("#codeOk"), codeJoined = $("#codeJoined"), email1Field = $("#email1Field");
   const emailOk = (v) => /^[a-z0-9][^@\s]*@[^@\s]+\.[^@\s]+$/i.test(v) && v.length <= 254;
@@ -519,6 +531,38 @@
   const vEmailVal = () => vEmail.value.trim().toLowerCase();
   const vKey = () => (isIndia() ? waFull() : `${waFull()}|${vEmailVal()}`);
   const verified = () => !!vf.auth && vf.forKey === vKey() && !vf.joined;
+  /* the password, right after the code: same rules as the sign-in page (account.js), saved to this login on Next */
+  const pwBox = $("#pwField"), pwIn = $("#j-pw"), pwList = $("#pwRules");
+  const PW_COMMON = /^(password|123456|qwerty|india|iloveyou|welcome|admin|abc123|111111|letmein)/i;
+  const pwRules = (pw) => {
+    const digits = (waFull() || "").replace(/\D/g, "").slice(-10);
+    return [
+      ["At least 10 characters", pw.length >= 10],
+      ["Not your number", !!pw && !(digits.length >= 6 && pw.replace(/\D/g, "").includes(digits))],
+      ["Not a common password", !!pw && !PW_COMMON.test(pw) && new Set(pw).size > 3],
+    ];
+  };
+  const pwGood = () => pwRules(pwIn.value).every((r) => r[1]);
+  const pwSaved = () => !!vf.auth && vf.pwFor === vf.forKey;
+  const pwNeeded = () => vf.on && verified() && !pwSaved();
+  const paintPw = () => { if (pwList) pwList.innerHTML = pwRules(pwIn.value).map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${t}</li>`).join(""); };
+  if (pwIn) {
+    pwIn.addEventListener("input", () => { paintPw(); if (pwGood()) setErr(pwBox, false); });
+    $("#pwEye").addEventListener("click", (e) => {
+      const on = pwIn.type === "password"; pwIn.type = on ? "text" : "password";
+      e.currentTarget.textContent = on ? "Hide" : "Show"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.setAttribute("aria-label", on ? "Hide password" : "Show password");
+    });
+    paintPw();
+  }
+  async function savePassword() {
+    const r = await fetch(`${API}/auth/v1/user`, { method: "PUT", headers: { apikey: KEY, "Content-Type": "application/json", Authorization: `Bearer ${await freshToken()}` }, body: JSON.stringify({ password: pwIn.value }) });
+    const d = await r.json().catch(() => ({}));
+    // the same password again (a reload after saving it) is fine
+    if (!r.ok && !/same_password|different from the old/i.test(`${d.error_code || d.code || ""} ${d.msg || d.message || ""}`)) {
+      throw Object.assign(new Error(/weak|pwned|leak/i.test(`${d.error_code || ""} ${d.msg || d.message || ""}`) ? "This password has appeared in a data leak. Choose a different one." : "Couldn't save your password. Please try again."), { status: r.status });
+    }
+    vf.pwFor = vf.forKey;
+  }
   function paintVerify() {
     if (vbox) vbox.hidden = !vf.on;
     if (!vf.on || !vbox) { email1Field.hidden = false; return; }
@@ -533,6 +577,7 @@
     codeField.hidden = !waiting;
     codeOk.hidden = !done || !!vf.joined;
     codeJoined.hidden = !(done && vf.joined);
+    if (pwBox) pwBox.hidden = !(done && !vf.joined);
   }
   // CAPTCHA (Cloudflare Turnstile) before a code is sent: Supabase checks the token (Attack Protection)
   let tsLoad = null, tsWidget = null, tsWait = null;
@@ -675,9 +720,12 @@
       try {
         const st = await rpc("join_status", {}, vf.auth.access);
         if (st && st.joined) {
+          // already in the network: this code signs them in, and the same page shows their profile
           vf.joined = st; handOver();
-          codeJoined.innerHTML = `This number has already joined${st.handle ? ` as <b>@${escT(st.handle)}</b>` : ""}. <a href="account">Manage your profile</a> instead.`;
+          codeJoined.innerHTML = `This number has already joined${st.handle ? ` as <b>@${escT(st.handle)}</b>` : ""}. Opening your profile…`;
           core.log("form.code.already", { variant: VARIANT });
+          try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
+          setTimeout(() => location.replace(location.pathname + "#profile"), 900);
         }
       } catch { /* the join itself refuses a second profile */ }
       setErr($("#waField"), false);
@@ -692,7 +740,7 @@
   }
   // step 1's check: shown on the code box when it's open, else on the number
   const vSel = () => (vf.joined ? "#waField" : !codeField.hidden ? "#codeField" : !isIndia() && !emailOk(vEmailVal()) ? "#vEmailField" : "#waField");
-  const vMsg = () => (vf.joined ? "This number has already joined. Manage your profile at rightteam.in/account."
+  const vMsg = () => (vf.joined ? "This number has already joined. Opening your profile…"
     : !codeField.hidden ? "Enter the 6-digit code we sent."
     : !isIndia() && !emailOk(vEmailVal()) ? "Enter your email: we'll send your code there."
     : `Verify your number: tap “${isIndia() ? "Send code on WhatsApp" : "Send code by email"}”.`);
@@ -730,6 +778,7 @@
     return [
       ["whatsapp", "#waField", () => waMsg() === "", () => waMsg()],
       ["whatsapp_code", vSel(), () => !vf.on || waMsg() !== "" || verified(), vMsg],
+      ["password", "#pwField", () => !pwNeeded() || pwGood()],
       ["email", "#email1Field", () => email1Field.hidden || !f.email.value.trim() || emailOk(f.email.value.trim())],
       ["country", "#countryField", () => OPT.countries.includes(country.value)],
       ["state", "#stateField", () => !india || OPT.states.includes(f.state.value)],
@@ -961,7 +1010,20 @@
     if (busy) return;
     say(status, "");
     // steps 1-2: Next checks only this step's questions, then moves on
-    if (step < STEPS) { if (validate(step)) showStep(step + 1); return; }
+    if (step < STEPS) {
+      if (!validate(step)) return;
+      // step 1: the password goes onto this login before moving on
+      if (step === 1 && pwNeeded()) {
+        busy = true; busyBtn(next, $("#joinNextLabel"), true, "Saving…");
+        try { await savePassword(); core.log("form.password.ok", { variant: VARIANT }); }
+        catch (err) {
+          setErr(pwBox, true, err.message); pwIn.focus();
+          core.log("form.password.fail", { status: err.status || 0, variant: VARIANT }, "warn");
+          return;
+        } finally { busy = false; busyBtn(next, $("#joinNextLabel"), false); }
+      }
+      showStep(step + 1); return;
+    }
     busy = true; busyBtn(next, $("#joinNextLabel"), true, "Joining…");
     try {
       if (pending.size) { say(status, "Getting your photo ready…", "busy"); await settle(); }
@@ -982,9 +1044,19 @@
       if (em && emailOk(em) && joined && joined.token) rpc("add_creator_details", { p_id: joined.id, p_token: joined.token, p: { email: em } })
         .catch(() => core.log("form.details.fail", { hint: "email_step1", variant: VARIANT }, "warn"));
       if (em || (vf.auth && vf.auth.email)) saved.email = true;
-      if (vf.auth && verified()) handOver();
+      const signedIn = !!(vf.auth && verified());
+      if (signedIn) handOver();
       try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
       core.log("form.submit.ok", { ms: Date.now() - t0, variant: VARIANT, status: ig.state });
+      if (signedIn) {
+        const o = await rpc("account_options", {}).catch(() => null);
+        if (o && o.open) {
+          core.flush();
+          try { sessionStorage.setItem("rt-acct-welcome", "1"); } catch { /* ignore */ }
+          location.replace(location.pathname + "#profile");
+          return;
+        }
+      }
       core.log("form.step.view", { step: STEPS + 1, variant: VARIANT });   // the "You're in" screen
       core.flush();
       form.hidden = true;

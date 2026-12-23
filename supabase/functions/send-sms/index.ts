@@ -1,6 +1,6 @@
 // Sign-in codes on WhatsApp (Supabase Edge Function "send-sms").
 // Supabase Auth calls this through its "Send SMS hook" instead of an SMS company whenever it
-// sends a phone code (rightteam.in/account). We pass the code to Interakt, which sends our
+// sends a phone code (rightteam.in/join, /hire). We pass the code to Interakt, which sends our
 // approved WhatsApp authentication template (copy-code button) from the Right Team number.
 // Setup and switch-on steps: docs/WHATSAPP_LOGIN.md.
 //

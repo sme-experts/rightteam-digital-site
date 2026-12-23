@@ -37,6 +37,8 @@ ErrorDocument 404 /404.html
   # ---- old site addresses -> new pages (301). Add one line per old page, e.g.:
   # RewriteRule ^contact-us/?$ /start [L,R=301]
   RewriteRule ^find/?$ /hire [L,R=301]
+  # creators join, sign in and manage their profile on one page now
+  RewriteRule ^account/?$ /join#signin [L,R=301,NE]
   # RewriteRule ^services/gst-registration/?$ /services [L,R=301]
 
   # ---- allowlist: anything not listed here is answered with 404
@@ -75,11 +77,6 @@ ErrorDocument 404 /404.html
   </FilesMatch>
   # the review page: never stored by the browser or a proxy, never indexed
   <Files "admin.html">
-    Header set Cache-Control "no-store"
-    Header set X-Robots-Tag "noindex, nofollow"
-  </Files>
-  # the creator profile page: never stored by the browser or a proxy, never indexed
-  <Files "account.html">
     Header set Cache-Control "no-store"
     Header set X-Robots-Tag "noindex, nofollow"
   </Files>

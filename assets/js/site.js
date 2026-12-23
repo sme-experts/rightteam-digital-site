@@ -68,7 +68,7 @@
   ];
   window.RT_SERVICES = SERVICES;
   const page = document.body.dataset.page || "";
-  // a creator who signed in on /account: first name + picture only (account.js writes it, sign-out clears it)
+  // a creator who signed in on /join: first name + picture only (account.js writes it, sign-out clears it)
   let me = null;
   try { const m = JSON.parse(localStorage.getItem("rt-creator") || "null"); if (m && typeof m === "object") me = m; } catch (e) {}
   // someone signed up on /hire (hire.js writes it, sign-out clears it): the header shows their Profile
@@ -83,7 +83,7 @@
       <button class="nav-me__btn" id="meBtn" aria-expanded="false" aria-controls="meMenu" aria-label="Your creator profile">${meImg ? `<img src="${esc(meImg)}" alt="" width="38" height="38">` : `<span>${meInit}</span>`}</button>
       <div class="nav-me__menu" id="meMenu" hidden>
         <p class="nav-me__who">${esc(me.name || "Your profile")}</p>
-        <a href="account">My profile</a><a href="account#settings">Settings</a><a href="account#signout">Sign out</a>
+        <a href="join#profile">My profile</a><a href="join#settings">Settings</a><a href="join#signout">Sign out</a>
       </div>
     </div>` : hirer ? `
     <div class="nav-me">
@@ -113,8 +113,8 @@
       <a class="nav__link" href="work"${cur("work")}>Our Work</a>
       <a class="nav__link" href="creators"${cur("creators")}>Find a Creator</a>
       <a class="nav__link" href="about"${cur("about")}>About</a>
-      ${hirer ? "" : `<a class="nav__link nav__link--join" href="join"${cur("join")}>Join as a Creator</a>`}
-      ${me || hirer ? "" : `<a class="nav__link nav__link--signin" href="account"${cur("account")}>Creator sign in</a>`}
+      ${hirer || me ? "" : `<a class="nav__link nav__link--join" href="join"${cur("join")}>Join as a Creator</a>`}
+      ${me || hirer ? "" : `<a class="nav__link nav__link--signin" href="join#signin">Creator sign in</a>`}
     </nav>
     <a class="btn btn--ink btn--small header-cta" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
     ${meBtn}
@@ -129,9 +129,9 @@
     </details>
     <a href="work">Our Work</a>
     <a href="creators">Find a Creator</a>
-    ${hirer ? `<a href="hire">My profile</a>` : `<a href="join">Join as a Creator</a>`}
+    ${hirer ? `<a href="hire">My profile</a>` : me ? "" : `<a href="join">Join as a Creator</a>`}
     <a href="about">About</a>
-    ${hirer ? `<a href="hire#signout">Sign out</a>` : `<a href="account">${me ? "My creator profile" : "Creator sign in"}</a>`}
+    ${hirer ? `<a href="hire#signout">Sign out</a>` : `<a href="${me ? "join#profile" : "join#signin"}">${me ? "My creator profile" : "Creator sign in"}</a>`}
     <a class="btn btn--ink" href="start">Start a Project <span class="btn__dot">${icon("arrow")}</span></a>
   </div>`;
   document.body.insertAdjacentHTML("afterbegin", header);
@@ -150,7 +150,7 @@
   // plus our email and Instagram once they are real (content.js: emailConfirmed, an Instagram URL with a handle)
   const igHandle = /instagram\.com\/[A-Za-z0-9._]+/.test(S.instagram || "");
   const joinLinks = `<nav class="footer__small" aria-label="Small print">
-        <a href="account">Manage your profile</a><a href="privacy">Privacy policy</a><a href="terms">Terms</a>
+        <a href="join#signin">Manage your profile</a><a href="privacy">Privacy policy</a><a href="terms">Terms</a>
         ${S.email && S.emailConfirmed ? `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>` : ""}
         ${igHandle ? `<a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a>` : ""}
       </nav>`;
@@ -189,7 +189,7 @@
         <div><h3>Services</h3><ul>${SERVICES.map((s) => `<li><a href="services#${s.id}">${s.name}</a></li>`).join("")}</ul></div>
         <div><h3>Company</h3><ul>
           <li><a href="work">Our Work</a></li><li><a href="about">About</a></li>
-          <li><a href="creators">Find a Creator</a></li><li><a href="hire">Hire creators</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li><li><a href="account">Manage your profile</a></li>
+          <li><a href="creators">Find a Creator</a></li><li><a href="hire">Hire creators</a></li><li><a href="start">Contact</a></li><li><a href="join">Join as a Creator</a></li><li><a href="join#signin">Manage your profile</a></li>
         </ul></div>
         <div><h3>Small print</h3><ul>
           <li><a href="privacy">Privacy Policy</a></li><li><a href="terms">Terms</a></li>

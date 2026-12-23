@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Join as a Creator — Right Team Digital</title>
+  <title>Join or sign in as a Creator — Right Team Digital</title>
   <link rel="canonical" href="https://rightteam.in/join">
   <meta name="description" content="Register as a creator with Right Team Digital. One short form, about a minute. We review every profile and get in touch about brand collaborations that fit you.">
   <meta name="theme-color" content="#f7f8f5">
@@ -30,7 +30,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Manrope:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=66">
+  <link rel="stylesheet" href="assets/css/site.css?v=67">
+  <link rel="stylesheet" href="assets/css/account.css?v=4">
 </head>
 <body data-page="join">
 <main id="main" class="frame">
@@ -49,6 +50,7 @@
       <p class="lede">3 short steps, about a minute. Brands pick creators from our network.</p>
       <button class="btn btn--ink join-welcome__go" type="button" id="welcomeGo">Join the network <span class="btn__dot"><svg class="icon"><use href="#i-arrow"/></svg></span></button>
       <p class="join-welcome__note">Free to join. You need to be 18+ and have a Creator or Business Instagram account.</p>
+      <p class="join-welcome__signin">Already joined? <a href="join#signin" data-signin>Sign in</a></p>
     </div>
   </section>
   <section class="sheet page-hero" id="joinFlow" hidden>
@@ -102,6 +104,11 @@
               <button type="button" class="join__link join__resend" id="resendCode">Send a new code</button></div>
             <p class="join__verified" id="codeOk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Number verified</span></p>
             <p class="join__already" id="codeJoined" role="status" hidden></p>
+            <!-- right after the code: the password they'll sign in with (saved to this login on Next) -->
+            <div class="field join__pw" id="pwField" hidden><label for="j-pw">Create a password</label><span class="hint">Next time, sign in with your number and this password.</span>
+              <div class="join__pw-box"><input id="j-pw" type="password" autocomplete="new-password" enterkeyhint="next" maxlength="72"><button type="button" class="join__eye" id="pwEye" aria-pressed="false" aria-label="Show password">Show</button></div>
+              <ul class="join__pw-rules" id="pwRules"></ul>
+              <span class="form-error" data-msg="Your password doesn't meet the rules yet.">Your password doesn't meet the rules yet.</span></div>
             <p class="join__captcha-ask" id="captchaAsk" hidden>Quick security check: tap the box below.</p>
             <div class="join__captcha" id="joinCaptcha"></div>
           </div>
@@ -121,6 +128,7 @@
           </div>
 
           <p class="join__reassure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>Free to join.</b> Our team replies within 3 working days.</span></p>
+          <p class="join__signin">Already joined? <a href="join#signin" data-signin>Sign in</a></p>
         </section>
 
         <section class="join-step" data-step="2" aria-labelledby="st2" hidden>
@@ -266,12 +274,22 @@
     </div>
   </section>
 </main>
+<!-- signed in (or "Already joined? Sign in"): account.js shows sign-in and the creator's profile here instead of the form -->
+<main id="acMain" class="ac" aria-live="polite" hidden>
+  <div class="ac-loading" id="acLoading"><span class="ac-spin" aria-hidden="true"></span><span>Loading your profile…</span></div>
+  <div id="acView" hidden></div>
+</main>
+<div class="ac-sheet-ov" id="sheetOv" hidden></div>
+<section class="ac-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden></section>
+<p class="ac-toast" id="toast" role="status" hidden></p>
+<div class="ac-captcha" id="acCaptcha"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" integrity="sha384-B2WBjDzEjJpYvhmi2UyEn7rektqkf5suS6sNoyyrf0EBAwBHdkiXxIlU0V5Ru2ed" crossorigin="anonymous"></script>
 <script src="assets/js/content.js?v=44"></script>
-<script src="assets/js/site.js?v=48"></script>
+<script src="assets/js/site.js?v=49"></script>
 <script src="assets/js/rt-core.js?v=1"></script>
-<script src="assets/js/join.js?v=26"></script>
+<script src="assets/js/join.js?v=27"></script>
+<script src="assets/js/account.js?v=5"></script>
 </body>
 </html>

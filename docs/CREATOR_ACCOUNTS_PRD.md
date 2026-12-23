@@ -3,6 +3,14 @@
 Status: decided 2026-12-15, revised after the security and UX audit, ready to build · Owner: Right Team product
 Extends Phase 2 and Phase 5 of `docs/PLATFORM_PLAN.md`. One Supabase backend serves rightteam.in and the native app.
 
+> **Update 2026-12-23: one creator page.** Joining, signing in and the profile all live on **/join** now;
+> /account forwards to /join#signin (`.htaccess`). Step 1 of joining asks for a password right after the
+> WhatsApp (or email) code, so joining creates the login creators sign in with. A number that has already
+> joined is signed in and sent to its profile. On /join, `assets/js/join.js` shows the form, or hands the page to
+> `assets/js/account.js` (#acMain) when the device is signed in or the address ends in #signin, #profile,
+> #settings, #card or #signout. Needs `accounts_open` on for the profile to load. 21 niches:
+> `supabase/migrations/20261224100000_more_niches.sql`.
+
 ## 1. Summary
 
 Creators sign in with the WhatsApp number they joined with, see where their profile stands, prove they own their Instagram account, and keep their profile up to date. Public text and photos go through a quick review; low-risk details go live instantly; sign-in details change only after a fresh code. Creators are told by message when something changes. The same sign-in and the same backend functions work in the browser and in the iOS/Android app.

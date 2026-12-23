@@ -1265,6 +1265,16 @@ body[data-page="join"] .footer__links, body[data-page="join"] .footer__mark { di
 .join__verified svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .join__already { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--tint); color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
 .join__already a { font-weight: 700; }
+/* the password, right after the code (join.js): same rules as signing in */
+.join__pw-box { position: relative; }
+.join__pw-box input { width: 100%; padding-right: 76px; }
+.join__eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--tint); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.join__pw-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.86rem; color: var(--muted); }
+.join__pw-rules li::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; border: 2px solid var(--line); vertical-align: 1px; }
+.join__pw-rules li.ok { color: var(--ink); }
+.join__pw-rules li.ok::before { background: var(--lime); border-color: var(--lime); }
+.join__signin, .join-welcome__signin { margin: 0; font-size: 0.92rem; color: var(--muted); }
+.join__signin a, .join-welcome__signin a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .join__captcha:empty { display: none; }
 /* Cloudflare's box when it asks for a tap: its own size (300 x 65), never squeezed */
 .join__captcha.is-asking { min-height: 65px; min-width: 300px; justify-self: start; }
@@ -1353,6 +1363,7 @@ body[data-page="join"] .page-hero[hidden], .join-welcome[hidden] { display: none
   .join-welcome__copy .lede { font-size: 0.98rem; margin: -2px 0 6px; }
   .join-welcome__go { justify-content: center; }
   .join-welcome__note { text-align: center; font-size: 0.84rem; }
+  .join-welcome__signin { text-align: center; }
 }
 @media (max-width: 860px) and (max-height: 680px) {
   .join-welcome { gap: 12px; padding-top: 58px; }
